@@ -64,8 +64,12 @@ SELECT 'Migration: ' + STRING_AGG(MigrationId, ', ') FROM __EFMigrationsHistory;
 }
 
 Step "6/6 Uygulamayi baslat ve giris sayfasini dogrula"
-$env:CRP_ADMIN_PASSWORD = if ($env:CRP_ADMIN_PASSWORD) { $env:CRP_ADMIN_PASSWORD } else { "ORNEK-SIFRE-KALDIRILDI" }
-Write-Host "Yonetici sifresi (bu oturum icin): $env:CRP_ADMIN_PASSWORD" -ForegroundColor Green
+if (-not $env:CRP_ADMIN_PASSWORD) {
+    # Sabit sifre yazmayin: her calistirmada rastgele uretilir
+    $chars = (48..57) + (65..90) + (97..122)
+    $env:CRP_ADMIN_PASSWORD = (-join ($chars | Get-Random -Count 14 | ForEach-Object { [char]$_ })) + "!aZ9"
+}
+Write-Host "Yonetici sifresi (bu oturum icin, not alin): $env:CRP_ADMIN_PASSWORD" -ForegroundColor Green
 
 $job = Start-Job -ScriptBlock {
     param($p, $conn)
