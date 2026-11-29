@@ -184,8 +184,10 @@ public class RentalsController : Controller
         if (days <= 0)
             return Json(new AvailabilityResultViewModel { Available = false, Days = 0, Message = "Bitiş tarihi başlangıçtan sonra olmalı." });
 
-        if (vehicle.Status == VehicleStatus.Maintenance)
-            return Json(new AvailabilityResultViewModel { Available = false, Days = days, Message = "Araç bakımda." });
+        // AJAX ve sunucu tarafı aynı kuralı kullanır: bakımdaki araç kiralanamaz.
+        var usable = await VehicleUsableAsync(vehicleId);
+        if (!usable.Ok)
+            return Json(new AvailabilityResultViewModel { Available = false, Days = days, Message = usable.Message });
 
         var free = await _rentals.IsVehicleAvailableAsync(vehicleId, start, end, rentalId);
 
@@ -206,8 +208,29 @@ public class RentalsController : Controller
         if (vm.StartDate.Date < DateTime.Today)
             ModelState.AddModelError(nameof(vm.StartDate), "Geçmiş tarih seçilemez.");
 
+        // Bakımdaki araç rezerve edilemez (AJAX ile aynı kural).
+        var usable = await VehicleUsableAsync(vm.VehicleId);
+        if (!usable.Ok)
+        {
+            ModelState.AddModelError(nameof(vm.VehicleId), usable.Message);
+            return;
+        }
+
         if (ModelState.IsValid && !await _rentals.IsVehicleAvailableAsync(vm.VehicleId, vm.StartDate, vm.EndDate, excludeId))
             ModelState.AddModelError(string.Empty, "Seçilen araç bu tarih aralığında dolu.");
+    }
+
+    /// <summary>Aracın kiralanabilir olup olmadığını tek yerden belirler (AJAX + POST aynı kural).</summary>
+    private async Task<(bool Ok, string Message)> VehicleUsableAsync(int vehicleId)
+    {
+        var vehicle = await _vehicles.GetByIdAsync(vehicleId);
+        if (vehicle is null)
+            return (false, "Araç seçilmedi.");
+
+        if (vehicle.Status == VehicleStatus.Maintenance)
+            return (false, "Araç bakımda olduğu için kiralanamaz.");
+
+        return (true, string.Empty);
     }
 
     private async Task<RentalFormViewModel> BuildFormAsync(RentalFormViewModel vm)
