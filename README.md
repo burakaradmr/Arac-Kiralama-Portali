@@ -27,12 +27,20 @@ ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repo
 
 ### Giriş bilgileri
 - Kullanıcı adı: **admin**
-- Şifre: `CRP_ADMIN_PASSWORD` ortam değişkeni ya da `Seed:AdminPassword` ayarı ile **siz belirlersiniz**. Hiçbiri verilmezse demo şifresi `ORNEK-SIFRE-KALDIRILDI` kullanılır ve konsola uyarı yazılır.
+- Şifre **kodda sabit değildir**. Öncelik sırası:
+  1. `CRP_ADMIN_PASSWORD` ortam değişkeni (önerilen)
+  2. `Seed:AdminPassword` yapılandırma değeri
+  3. Hiçbiri yoksa uygulama **rastgele 16 karakterlik** bir şifre üretir ve **yalnızca ilk açılışta konsola bir kez** yazar:
+     ```
+     warn: Program[0]
+            Ilk sifre (bir kez gosterilir): ORNEK-SIFRE-KALDIRILDI
+     ```
+     Bu şifreyi not alın; tekrar gösterilmez. Kalıcı kullanım için ortam değişkeni tanımlayın.
   ```powershell
-  $env:CRP_ADMIN_PASSWORD="KendiGucluSifreniz!"
+  $env:CRP_ADMIN_PASSWORD="KendiGucluSifreniz!"   # en az 10 karakter
   dotnet run
   ```
-- Şifreler **hash'lenerek** (ASP.NET Core `PasswordHasher`, PBKDF2-HMAC-SHA512, 100k iterasyon + tuz) saklanır; düz metin yoktur.
+- Şifreler **hash'lenerek** (ASP.NET Core `PasswordHasher`, PBKDF2-HMAC-SHA512, 100k iterasyon + rastgele tuz) saklanır; düz metin yoktur. Sabit/demo şifre yoktur.
 
 ## 3. Komut satırı ile çalıştırma
 
@@ -116,6 +124,16 @@ ise araç doludur.
 - Bakımdaki araç (`Status = Maintenance`) hiç rezerve edilemez.
 - Veritabanında ayrıca `CK_Rentals_Dates` kısıtı vardır.
 
+## 7.1. Gerçek SQL Server doğrulaması (Windows)
+
+Geliştirme bu makinede SQL Server olmadığı için işlevsel testler `UseInMemory` (yalnız test) ile yapıldı; **SQL Server'a karşı test Windows makinesinde yapılmalıdır.** Hazır betik ve plan:
+
+```powershell
+.\scripts\verify-sqlserver.ps1                 # derleme + migration + şema + HTTP kontrolü
+# Ayrıntılı adımlar ve CRUD/AJAX matrisi:
+#   docs/SQLSERVER-TEST-PLANI.md
+```
+
 ## 8. Test kanıtları (bu makinede çalıştırıldı)
 
 | Test | Sonuç |
@@ -134,8 +152,10 @@ ise araç doludur.
 | **AJAX müsaitlik** | Dolu araç → `available:false`; boş araç → `available:true` + tutar |
 | CSRF token'sız POST | **400** |
 | Çıkış sonrası korumalı sayfa | 302 → login |
+| Rastgele admin şifresi (env yok) | Üretildi (16 karakter), konsola bir kez yazıldı, giriş başarılı |
+| Eski sabit demo şifresi | Artık yok — kodda sabit şifre bulunmuyor |
 
-> Not: Bu geliştirme makinesinde SQL Server bulunmadığı için işlevsel testler `UseInMemory=true` (yalnız test amaçlı, varsayılan **false**) ile yapıldı; SQL Server'a özgü şema/migration çıktısı `db/01_create_database.sql` olarak üretildi ve incelendi. Sınav makinesinde `UseInMemory=false` (varsayılan) ile LocalDB/SQL Server üzerinde çalışır.
+> **Kapsam notu:** Bu makinede SQL Server/Docker yetkisi yok; bu nedenle gerçek SQL Server'a karşı migration/CRUD testi **yapılmadı**. SQL Server tarafı `db/01_create_database.sql` (EF'in ürettiği DDL) ve `docs/SQLSERVER-TEST-PLANI.md` ile hazırlandı. Sınav makinesinde `UseInMemory=false` (varsayılan) + LocalDB/SQL Server ile `scripts/verify-sqlserver.ps1` çalıştırıldığında tam doğrulama tamamlanır.
 
 ## 9. Sunum akışı (5 dakika)
 

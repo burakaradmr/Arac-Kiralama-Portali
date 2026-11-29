@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using CarRentalPortal.Models;
 using CarRentalPortal.Services;
 using Microsoft.EntityFrameworkCore;
@@ -18,12 +19,28 @@ public static class DataSeeder
         {
             var configured = config["Seed:AdminPassword"];
             var fromEnv = Environment.GetEnvironmentVariable("CRP_ADMIN_PASSWORD");
-            var password = !string.IsNullOrWhiteSpace(configured) ? configured!
+            var provided = !string.IsNullOrWhiteSpace(configured) ? configured!
                          : !string.IsNullOrWhiteSpace(fromEnv) ? fromEnv!
-                         : "ORNEK-SIFRE-KALDIRILDI";
+                         : null;
 
-            if (string.IsNullOrWhiteSpace(configured) && string.IsNullOrWhiteSpace(fromEnv))
-                logger.LogWarning("Varsayılan yönetici şifresi kullanılıyor. Üretimde CRP_ADMIN_PASSWORD ortam değişkenini ayarlayın.");
+            string password;
+            if (provided is null)
+            {
+                // Sabit demo sifresi YOK: her kurulumda rastgele uretilir ve yalnizca bir kez loglanir.
+                password = GeneratePassword(16);
+                logger.LogWarning("======================================================");
+                logger.LogWarning(" Yonetici hesabi olusturuldu: admin");
+                logger.LogWarning(" Ilk sifre (bir kez gosterilir): {Password}", password);
+                logger.LogWarning(" Bu sifreyi not alin; tekrar gosterilmez. Kalici sifre icin");
+                logger.LogWarning(" CRP_ADMIN_PASSWORD ortam degiskenini kullanin.");
+                logger.LogWarning("======================================================");
+            }
+            else
+            {
+                if (provided.Length < 10)
+                    throw new InvalidOperationException("Yonetici sifresi en az 10 karakter olmalidir (CRP_ADMIN_PASSWORD / Seed:AdminPassword).");
+                password = provided;
+            }
 
             db.Users.Add(new User
             {
@@ -115,5 +132,33 @@ public static class DataSeeder
 
         vehicles[2].Status = VehicleStatus.Rented;
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>Kriptografik olarak guvenli rastgele sifre (en az bir buyuk/kucuk harf, rakam, sembol).</summary>
+    private static string GeneratePassword(int length)
+    {
+        const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        const string lower = "abcdefghijkmnopqrstuvwxyz";
+        const string digits = "23456789";
+        const string symbols = "!*-_?#";
+        var all = upper + lower + digits + symbols;
+        var buffer = new char[length];
+
+        buffer[0] = upper[RandomNumberGenerator.GetInt32(upper.Length)];
+        buffer[1] = lower[RandomNumberGenerator.GetInt32(lower.Length)];
+        buffer[2] = digits[RandomNumberGenerator.GetInt32(digits.Length)];
+        buffer[3] = symbols[RandomNumberGenerator.GetInt32(symbols.Length)];
+
+        for (var i = 4; i < length; i++)
+            buffer[i] = all[RandomNumberGenerator.GetInt32(all.Length)];
+
+        // karistir
+        for (var i = length - 1; i > 0; i--)
+        {
+            var j = RandomNumberGenerator.GetInt32(i + 1);
+            (buffer[i], buffer[j]) = (buffer[j], buffer[i]);
+        }
+
+        return new string(buffer);
     }
 }
