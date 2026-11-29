@@ -20,6 +20,14 @@ appsettings.*.local.json
 *.pfx
 *.key
 
+## Veritabani dosyalari (asla commit edilmez)
+*.db
+*.db-shm
+*.db-wal
+*.mdf
+*.ldf
+*.bak
+
 ## OS / araç
 .DS_Store
 Thumbs.db
