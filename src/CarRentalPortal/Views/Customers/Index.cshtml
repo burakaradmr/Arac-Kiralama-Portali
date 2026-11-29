@@ -4,44 +4,57 @@
     var counts = ViewBag.RentalCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
     var search = ViewBag.Search as string;
 }
-<div class="card mb-3">
-    <div class="card-body py-3">
-        <form method="get" class="row g-2">
-            <div class="col-md-6">
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Ara</h6>
+    </div>
+    <div class="card-body">
+        <form method="get" class="form-row">
+            <div class="col-md-6 mb-2">
                 <input name="search" value="@search" class="form-control" placeholder="Ad, e-posta veya telefon" />
             </div>
-            <div class="col-md-2"><button class="btn btn-primary w-100">Ara</button></div>
-            <div class="col-md-2"><a asp-action="Index" class="btn btn-outline-secondary w-100">Sıfırla</a></div>
-            <div class="col-md-2 text-end"><a asp-action="Create" class="btn btn-primary w-100">Yeni müşteri</a></div>
+            <div class="col-md-2 mb-2"><button class="btn btn-primary btn-block">Ara</button></div>
+            <div class="col-md-2 mb-2"><a asp-action="Index" class="btn btn-secondary btn-block">Sıfırla</a></div>
+            <div class="col-md-2 mb-2"><a asp-action="Create" class="btn btn-success btn-block"><i class="fas fa-plus mr-1"></i>Yeni</a></div>
         </form>
     </div>
 </div>
 
-<div class="card">
-    <table class="table table-hover mb-0">
-        <thead><tr><th>Ad soyad</th><th>İletişim</th><th>Ehliyet</th><th>Kiralama</th><th>Kayıt</th><th class="text-end"></th></tr></thead>
-        <tbody>
-        @foreach (var c in Model)
-        {
-            <tr>
-                <td class="fw-semibold">@c.FullName</td>
-                <td class="small">@c.Email<br /><span class="text-muted">@c.Phone</span></td>
-                <td class="text-muted small">@c.LicenseNo</td>
-                <td><span class="badge badge-soft">@(counts.ContainsKey(c.Id) ? counts[c.Id] : 0)</span></td>
-                <td class="text-muted small">@c.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
-                <td class="text-end">
-                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
-                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" data-confirm="@c.FullName silinsin mi?">
-                        @Html.AntiForgeryToken()
-                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                    </form>
-                </td>
-            </tr>
-        }
-        @if (!Model.Any())
-        {
-            <tr><td colspan="6" class="text-center text-muted py-4">Müşteri bulunamadı.</td></tr>
-        }
-        </tbody>
-    </table>
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Müşteri listesi</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead class="thead-light">
+                    <tr><th>Ad soyad</th><th>İletişim</th><th>Ehliyet</th><th>Kiralama</th><th>Kayıt</th><th style="width:120px">İşlem</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var c in Model)
+                {
+                    <tr>
+                        <td class="font-weight-bold">@c.FullName</td>
+                        <td class="small">@c.Email<br /><span class="text-gray-600">@c.Phone</span></td>
+                        <td class="text-gray-600 small">@c.LicenseNo</td>
+                        <td><span class="badge badge-info">@(counts.ContainsKey(c.Id) ? counts[c.Id] : 0)</span></td>
+                        <td class="text-gray-600 small">@c.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary" title="Düzenle"><i class="fas fa-pen"></i></a>
+                            <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" data-confirm="@c.FullName silinsin mi?">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-danger" title="Sil"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-gray-600 py-4">Müşteri bulunamadı.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>

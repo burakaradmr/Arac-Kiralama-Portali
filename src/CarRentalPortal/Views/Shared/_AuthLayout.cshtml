@@ -4,15 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · Araç Kiralama</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.css" />
-    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/sb-admin-2/vendor/fontawesome-free/css/all.min.css" />
+    <link rel="stylesheet" href="~/lib/sb-admin-2/css/sb-admin-2.min.css" />
+    <link rel="stylesheet" href="~/css/sb2-overrides.css" asp-append-version="true" />
 </head>
-<body>
-    <div class="auth">
-        @RenderBody()
-    </div>
-    <script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+<body class="bg-gradient-primary">
+    @RenderBody()
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/sb-admin-2/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/sb-admin-2/vendor/jquery-easing/jquery.easing.min.js"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -103,6 +103,17 @@ src/CarRentalPortal
 - **Kimlik doğrulama:** Cookie Authentication; `[Authorize]` tüm yönetim controller'larında. Giriş yapılmadan `/`, `/Vehicles`, `/Rentals` … istekleri `/Account/Login?ReturnUrl=…` adresine yönlenir.
 - **CSRF:** tüm POST formlarında `[ValidateAntiForgeryToken]` + `@Html.AntiForgeryToken()`.
 
+## 5.1. Tasarım: SB Admin 2 (Start Bootstrap)
+
+Arayüz, **SB Admin 2 v4.1.4** şablonundan uyarlanmıştır (orijinal kaynak: https://github.com/StartBootstrap/startbootstrap-sb-admin-2 · https://startbootstrap.com/theme/sb-admin-2).
+
+- **Lisans:** MIT — Copyright (c) 2013-2021 Start Bootstrap LLC. Lisans metni `src/CarRentalPortal/wwwroot/lib/sb-admin-2/LICENSE` altında korunur.
+- **Şablondan alınanlar:** `css/sb-admin-2.min.css`, `js/sb-admin-2.min.js`, `vendor/bootstrap` (Bootstrap **4.6.0**), `vendor/jquery-easing`, `vendor/fontawesome-free` (Font Awesome 5).
+- **Kendi yazdığımız:** yalnızca Razor view'lar (sidebar/topbar/kart/tablo/form işaretlemesi) ve **9 satırlık** `wwwroot/css/sb2-overrides.css` (araç görseli boyutu, ince progress çubuğu, marka adı tek satır).
+- **Sürüm uyumu:** Şablonun kendi Bootstrap 4.6.0 JS paketi + projedeki jQuery 3.6.0 kullanılır; önceki Bootstrap 5 dosyaları ve bootstrap-icons kaldırıldı, böylece iki farklı Bootstrap sürümü aynı sayfada yüklenmiyor. jQuery-validation (unobtrusive) doğrulaması aynı jQuery ile çalışır.
+- **Özelleştirme sınırı:** Dashboard, araçlar, markalar, kategoriler, müşteriler, kiralamalar ve giriş ekranı şablonun kart/tablo/form bileşenleriyle yeniden yazıldı; controller, repository, EF Core, SQL Server ve AJAX uçlarında **tek satır değişiklik yapılmadı**.
+- Şablonun Google Fonts (Nunito) bağlantısı bilinçli olarak eklenmedi; harici istek olmadan sistem fontuyla çalışır.
+
 ## 6. AJAX işlemleri (sayfa yenilenmeden)
 
 | İşlem | Uç nokta | Ne yapar |

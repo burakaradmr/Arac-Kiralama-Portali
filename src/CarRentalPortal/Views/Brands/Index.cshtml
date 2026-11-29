@@ -2,33 +2,39 @@
 @{
     ViewData["Title"] = "Markalar";
 }
-<div class="d-flex justify-content-between mb-2">
-    <div class="text-muted small">@Model.Count marka</div>
-    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni marka</a>
-</div>
-<div class="card">
-    <table class="table table-hover mb-0">
-        <thead><tr><th>#</th><th>Marka</th><th>Ülke</th><th class="text-end">İşlem</th></tr></thead>
-        <tbody>
-        @foreach (var b in Model)
-        {
-            <tr>
-                <td class="text-muted">@b.Id</td>
-                <td class="fw-semibold">@b.Name</td>
-                <td class="text-muted">@b.Country</td>
-                <td class="text-end">
-                    <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
-                    <form asp-action="Delete" asp-route-id="@b.Id" method="post" class="d-inline" data-confirm="@b.Name silinsin mi?">
-                        @Html.AntiForgeryToken()
-                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                    </form>
-                </td>
-            </tr>
-        }
-        @if (!Model.Any())
-        {
-            <tr><td colspan="4" class="text-center text-muted py-4">Marka yok.</td></tr>
-        }
-        </tbody>
-    </table>
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+        <h6 class="m-0 font-weight-bold text-primary">Marka listesi <span class="small text-gray-600 ml-2">@Model.Count marka</span></h6>
+        <a asp-action="Create" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i>Yeni marka</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead class="thead-light">
+                    <tr><th>#</th><th>Marka</th><th>Ülke</th><th style="width:120px">İşlem</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td class="text-gray-600">@b.Id</td>
+                        <td class="font-weight-bold">@b.Name</td>
+                        <td class="text-gray-600">@b.Country</td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary" title="Düzenle"><i class="fas fa-pen"></i></a>
+                            <form asp-action="Delete" asp-route-id="@b.Id" method="post" class="d-inline" data-confirm="@b.Name silinsin mi?">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm btn-outline-danger" title="Sil"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="4" class="text-center text-gray-600 py-4">Marka yok.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>

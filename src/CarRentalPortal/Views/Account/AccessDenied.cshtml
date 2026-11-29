@@ -2,8 +2,16 @@
     Layout = "_AuthLayout";
     ViewData["Title"] = "Erişim reddedildi";
 }
-<div class="box text-center">
-    <div class="logo justify-content-center"><i class="bi bi-shield-lock"></i> Erişim reddedildi</div>
-    <p class="text-muted small mt-2">Bu sayfaya erişim yetkiniz yok.</p>
-    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary w-100">Panele dön</a>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-xl-5 col-lg-6 col-md-8">
+            <div class="card o-hidden border-0 shadow-lg my-5">
+                <div class="card-body p-5 text-center">
+                    <h1 class="h4 text-gray-900 mb-3"><i class="fas fa-lock text-danger mr-2"></i>Erişim reddedildi</h1>
+                    <p class="small text-gray-600">Bu sayfaya erişim yetkiniz yok.</p>
+                    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary btn-user btn-block">Panele dön</a>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>

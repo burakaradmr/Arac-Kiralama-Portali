@@ -2,16 +2,18 @@
 @{
     ViewData["Title"] = "Araç düzenle";
 }
-<div class="card">
-    <div class="card-header">@Model.Plate · @Model.Model</div>
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">@Model.Plate · @Model.Model</h6>
+    </div>
     <div class="card-body">
         <form asp-action="Edit" method="post">
             <input type="hidden" asp-for="Id" />
             <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
             <partial name="_Form" model="Model" />
-            <div class="mt-4 d-flex gap-2">
-                <button class="btn btn-primary"><i class="bi bi-check2"></i> Güncelle</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            <div class="mt-3">
+                <button class="btn btn-primary"><i class="fas fa-save mr-1"></i>Güncelle</button>
+                <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
             </div>
         </form>
     </div>

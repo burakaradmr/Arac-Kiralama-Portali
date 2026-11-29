@@ -2,16 +2,20 @@
 @{
     ViewData["Title"] = "Kiralamalar";
 }
-<div class="card mb-3">
-    <div class="card-body py-3">
-        <form method="get" class="row g-2 align-items-end">
-            <div class="col-md-5">
-                <label class="form-label">Ara</label>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Filtrele</h6>
+    </div>
+    <div class="card-body">
+        <form method="get" class="form-row align-items-end">
+            <div class="col-md-5 mb-2">
+                <label class="small font-weight-bold">Ara</label>
                 <input name="search" value="@Model.Search" class="form-control" placeholder="Müşteri adı veya plaka" />
             </div>
-            <div class="col-md-4">
-                <label class="form-label">Durum</label>
-                <select name="status" class="form-select">
+            <div class="col-md-3 mb-2">
+                <label class="small font-weight-bold">Durum</label>
+                <select name="status" class="custom-select">
                     <option value="">Tümü</option>
                     <option value="0" selected="@(Model.Status == RentalStatus.Reserved)">Rezerve</option>
                     <option value="1" selected="@(Model.Status == RentalStatus.Active)">Devam ediyor</option>
@@ -19,69 +23,96 @@
                     <option value="3" selected="@(Model.Status == RentalStatus.Cancelled)">İptal</option>
                 </select>
             </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button class="btn btn-primary w-100">Filtrele</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Sıfırla</a>
+            <div class="col-md-4 mb-2">
+                <button class="btn btn-primary"><i class="fas fa-filter mr-1"></i>Filtrele</button>
+                <a asp-action="Index" class="btn btn-secondary">Sıfırla</a>
             </div>
         </form>
     </div>
 </div>
 
-<div class="row g-3 mb-3">
-    <div class="col-md-4"><div class="stat b"><div class="lbl">Toplam kiralama</div><div class="val">@Model.TotalCount</div></div></div>
-    <div class="col-md-4"><div class="stat c"><div class="lbl">Aktif / rezerve</div><div class="val">@Model.ActiveCount</div></div></div>
-    <div class="col-md-4"><div class="stat a"><div class="lbl">Toplam ciro</div><div class="val">@Model.TotalRevenue.ToString("C0")</div></div></div>
+<div class="row">
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Toplam kiralama</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Aktif / rezerve</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.ActiveCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Toplam ciro</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalRevenue.ToString("C0")</div>
+            </div>
+        </div>
+    </div>
 </div>
 
-<div class="d-flex justify-content-end mb-2">
-    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni kiralama</a>
-</div>
-
-<div class="card">
-    <div class="table-responsive">
-        <table class="table table-hover mb-0">
-            <thead>
-            <tr><th>Araç</th><th>Müşteri</th><th>Tarih aralığı</th><th>Gün</th><th>Tutar</th><th>Durum</th><th class="text-end"></th></tr>
-            </thead>
-            <tbody>
-            @foreach (var r in Model.Items)
-            {
-                <tr>
-                    <td>
-                        <div class="fw-semibold">@r.Vehicle</div>
-                        <div class="text-muted small">@r.Plate</div>
-                    </td>
-                    <td>@r.Customer</td>
-                    <td class="small">@r.StartDate.ToString("dd.MM.yyyy") → @r.EndDate.ToString("dd.MM.yyyy")</td>
-                    <td>@((r.EndDate.Date - r.StartDate.Date).Days)</td>
-                    <td class="fw-semibold">@r.TotalPrice.ToString("C0")</td>
-                    <td>
-                        @{
-                            var cls = r.Status == "Rezerve" ? "badge-soft" : r.Status == "Devam ediyor" ? "badge-warn" : r.Status == "Tamamlandı" ? "badge-ok" : "badge-danger";
-                        }
-                        <span class="badge @cls">@r.Status</span>
-                    </td>
-                    <td class="text-end">
-                        <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
-                        @if (r.Status != "İptal")
-                        {
-                            <form asp-action="Cancel" asp-route-id="@r.Id" method="post" class="d-inline" data-confirm="Kiralama iptal edilsin mi?">
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+        <h6 class="m-0 font-weight-bold text-primary">Kiralama listesi</h6>
+        <a asp-action="Create" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i>Yeni kiralama</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead class="thead-light">
+                    <tr><th>Araç</th><th>Müşteri</th><th>Tarih aralığı</th><th>Gün</th><th>Tutar</th><th>Durum</th><th style="width:140px">İşlem</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model.Items)
+                {
+                    <tr>
+                        <td>
+                            <div class="font-weight-bold">@r.Vehicle</div>
+                            <div class="small text-gray-600">@r.Plate</div>
+                        </td>
+                        <td>@r.Customer</td>
+                        <td class="small">@r.StartDate.ToString("dd.MM.yyyy") → @r.EndDate.ToString("dd.MM.yyyy")</td>
+                        <td>@((r.EndDate.Date - r.StartDate.Date).Days)</td>
+                        <td class="font-weight-bold">@r.TotalPrice.ToString("C0")</td>
+                        <td>
+                            @{
+                                var cls = r.Status == "Rezerve" ? "badge-secondary"
+                                        : r.Status == "Devam ediyor" ? "badge-warning"
+                                        : r.Status == "Tamamlandı" ? "badge-success" : "badge-danger";
+                            }
+                            <span class="badge @cls">@r.Status</span>
+                        </td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary" title="Düzenle">
+                                <i class="fas fa-pen"></i>
+                            </a>
+                            @if (r.Status != "İptal")
+                            {
+                                <form asp-action="Cancel" asp-route-id="@r.Id" method="post" class="d-inline" data-confirm="Kiralama iptal edilsin mi?">
+                                    @Html.AntiForgeryToken()
+                                    <button class="btn btn-sm btn-outline-warning" title="İptal et"><i class="fas fa-ban"></i></button>
+                                </form>
+                            }
+                            <form asp-action="Delete" asp-route-id="@r.Id" method="post" class="d-inline" data-confirm="Kayıt silinsin mi?">
                                 @Html.AntiForgeryToken()
-                                <button class="btn btn-sm btn-outline-warning"><i class="bi bi-x-circle"></i></button>
+                                <button class="btn btn-sm btn-outline-danger" title="Sil"><i class="fas fa-trash"></i></button>
                             </form>
-                        }
-                        <form asp-action="Delete" asp-route-id="@r.Id" method="post" class="d-inline" data-confirm="Kayıt silinsin mi?">
-                            @Html.AntiForgeryToken()
-                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
-                        </form>
-                    </td>
-                </tr>
-            }
-            @if (!Model.Items.Any())
-            {
-                <tr><td colspan="7" class="text-center text-muted py-4">Kiralama bulunamadı.</td></tr>
-            }
-            </tbody>
-        </table>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-gray-600 py-4">Kiralama bulunamadı.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>

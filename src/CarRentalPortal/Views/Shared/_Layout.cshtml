@@ -10,68 +10,138 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · Araç Kiralama Paneli</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.css" />
-    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/sb-admin-2/vendor/fontawesome-free/css/all.min.css" />
+    <link rel="stylesheet" href="~/lib/sb-admin-2/css/sb-admin-2.min.css" />
+    <link rel="stylesheet" href="~/css/sb2-overrides.css" asp-append-version="true" />
 </head>
-<body>
-<div class="app">
-    <aside class="side">
-        <div class="brand"><i class="bi bi-car-front-fill"></i> AraçKiralama</div>
-        <div class="nav-label">Yönetim</div>
-        <a class="@Active("dashboard")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i> Panel</a>
-        <a class="@Active("vehicles")" asp-controller="Vehicles" asp-action="Index"><i class="bi bi-car-front"></i> Araçlar</a>
-        <a class="@Active("rentals")" asp-controller="Rentals" asp-action="Index"><i class="bi bi-calendar2-check"></i> Kiralamalar</a>
-        <div class="nav-label">Tanımlar</div>
-        <a class="@Active("brands")" asp-controller="Brands" asp-action="Index"><i class="bi bi-tags"></i> Markalar</a>
-        <a class="@Active("categories")" asp-controller="Categories" asp-action="Index"><i class="bi bi-grid"></i> Kategoriler</a>
-        <a class="@Active("customers")" asp-controller="Customers" asp-action="Index"><i class="bi bi-people"></i> Müşteriler</a>
-        <div class="foot">
-            <b style="color:#a5b4fc">20251129012</b><br />
-            İnternet Programcılığı I · Proje
-        </div>
-    </aside>
+<body id="page-top">
+<div id="wrapper">
+    <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+        <a class="sidebar-brand d-flex align-items-center justify-content-center" asp-controller="Dashboard" asp-action="Index">
+            <div class="sidebar-brand-icon"><i class="fas fa-car"></i></div>
+            <div class="sidebar-brand-text mx-3">Araç Kiralama</div>
+        </a>
 
-    <main class="main">
-        <div class="top">
-            <div>
-                <div class="crumb">Yönetim paneli / @ViewData["Title"]</div>
-                <h1>@ViewData["Title"]</h1>
-            </div>
-            <div class="spacer"></div>
-            <div class="user-chip">
-                <span class="avatar">@initials</span>
-                <span>@displayName</span>
-            </div>
-            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                @Html.AntiForgeryToken()
-                <button class="btn btn-outline-secondary btn-sm" type="submit">
-                    <i class="bi bi-box-arrow-right"></i> Çıkış
+        <hr class="sidebar-divider my-0" />
+        <li class="nav-item @Active("dashboard")">
+            <a class="nav-link" asp-controller="Dashboard" asp-action="Index">
+                <i class="fas fa-fw fa-tachometer-alt"></i><span>Panel</span>
+            </a>
+        </li>
+
+        <hr class="sidebar-divider" />
+        <div class="sidebar-heading">Yönetim</div>
+        <li class="nav-item @Active("vehicles")">
+            <a class="nav-link" asp-controller="Vehicles" asp-action="Index">
+                <i class="fas fa-fw fa-car"></i><span>Araçlar</span>
+            </a>
+        </li>
+        <li class="nav-item @Active("rentals")">
+            <a class="nav-link" asp-controller="Rentals" asp-action="Index">
+                <i class="fas fa-fw fa-calendar-check"></i><span>Kiralamalar</span>
+            </a>
+        </li>
+
+        <hr class="sidebar-divider" />
+        <div class="sidebar-heading">Tanımlar</div>
+        <li class="nav-item @Active("brands")">
+            <a class="nav-link" asp-controller="Brands" asp-action="Index">
+                <i class="fas fa-fw fa-tags"></i><span>Markalar</span>
+            </a>
+        </li>
+        <li class="nav-item @Active("categories")">
+            <a class="nav-link" asp-controller="Categories" asp-action="Index">
+                <i class="fas fa-fw fa-th-large"></i><span>Kategoriler</span>
+            </a>
+        </li>
+        <li class="nav-item @Active("customers")">
+            <a class="nav-link" asp-controller="Customers" asp-action="Index">
+                <i class="fas fa-fw fa-users"></i><span>Müşteriler</span>
+            </a>
+        </li>
+
+        <hr class="sidebar-divider d-none d-md-block" />
+        <div class="text-center d-none d-md-inline">
+            <button class="rounded-circle border-0" id="sidebarToggle"></button>
+        </div>
+    </ul>
+
+    <div id="content-wrapper" class="d-flex flex-column">
+        <div id="content">
+            <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
+                <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3">
+                    <i class="fa fa-bars"></i>
                 </button>
-            </form>
+                <ul class="navbar-nav ml-auto">
+                    <li class="nav-item dropdown no-arrow">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button"
+                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <span class="mr-2 d-none d-lg-inline text-gray-600 small">@displayName</span>
+                            <span class="avatar-sm rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center">@initials</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in" aria-labelledby="userDropdown">
+                            <div class="dropdown-header text-gray-600 small">@User.Identity?.Name</div>
+                            <div class="dropdown-divider"></div>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="dropdown-item">
+                                    <i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i>Çıkış yap
+                                </button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="container-fluid">
+                <div class="d-sm-flex align-items-center justify-content-between mb-4">
+                    <h1 class="h3 mb-0 text-gray-800">@ViewData["Title"]</h1>
+                </div>
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        @TempData["Success"]
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Kapat">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        @TempData["Error"]
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Kapat">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                }
+
+                @RenderBody()
+            </div>
         </div>
 
-        @if (TempData["Success"] != null)
-        {
-            <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
-                @TempData["Success"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <footer class="sticky-footer bg-white">
+            <div class="container my-auto">
+                <div class="copyright text-center my-auto">
+                    <span>© @DateTime.Now.Year · Araç Kiralama Portalı — 20251129012</span>
+                    <span class="d-block small text-gray-600">
+                        Tasarım: <a href="https://startbootstrap.com/theme/sb-admin-2" target="_blank" rel="noopener">SB Admin 2</a>
+                        · Start Bootstrap (MIT Lisansı)
+                    </span>
+                </div>
             </div>
-        }
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
-                @TempData["Error"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        }
-
-        @RenderBody()
-    </main>
+        </footer>
+    </div>
 </div>
 
+<a class="scroll-to-top rounded" href="#page-top"><i class="fas fa-angle-up"></i></a>
+
 @Html.AntiForgeryToken()
-<script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/sb-admin-2/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="~/lib/sb-admin-2/vendor/jquery-easing/jquery.easing.min.js"></script>
+<script src="~/lib/sb-admin-2/js/sb-admin-2.min.js"></script>
 <script src="~/js/admin.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
