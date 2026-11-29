@@ -91,7 +91,10 @@ using (var scope = app.Services.CreateScope())
     }
     catch (Exception ex)
     {
-        logger.LogError(ex, "Veritabani hazirligi basarisiz. Connection string'i kontrol edin.");
+        logger.LogCritical(ex, "Veritabani hazirligi basarisiz. SQL Server calisiyor mu? " +
+                              "appsettings.json -> ConnectionStrings:DefaultConnection degerini kontrol edin.");
+        // Sessizce devam etmek yerine acikca dur: aksi halde panel 500 verir ve nedeni gorunmez.
+        throw;
     }
 }
 
