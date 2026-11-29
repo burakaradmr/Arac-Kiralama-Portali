@@ -1,0 +1,39 @@
+@model LoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Yönetici girişi";
+}
+<div class="box">
+    <div class="logo"><i class="bi bi-car-front-fill"></i> AraçKiralama</div>
+    <div class="sub">Yönetici paneline giriş yapın</div>
+
+    <form asp-action="Login" method="post">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 @(ViewData.ModelState.IsValid ? "d-none" : "")"></div>
+
+        <div class="mb-3">
+            <label asp-for="Username" class="form-label"></label>
+            <input asp-for="Username" class="form-control" autocomplete="username" autofocus />
+            <span asp-validation-for="Username" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="Password" class="text-danger small"></span>
+        </div>
+        <div class="form-check mb-3">
+            <input asp-for="RememberMe" class="form-check-input" />
+            <label asp-for="RememberMe" class="form-check-label small"></label>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 py-2">Giriş yap</button>
+    </form>
+
+    <div class="text-center text-muted mt-3" style="font-size:11.5px">
+        Bu panel yalnızca yetkili yöneticiler içindir.
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

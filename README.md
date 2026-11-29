@@ -1,0 +1,164 @@
+# Araç Kiralama Portalı — Yönetici Paneli
+
+**Ders:** İnternet Programcılığı I · **Öğrenci no:** 20251129012 · **Ara sınav:** 30 Kasım 2026, 10.30
+
+ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repository Pattern + Cookie Authentication + Bootstrap 5 yönetici paneli. Responsive, AJAX destekli, GitHub'a yüklenebilir.
+
+---
+
+## 1. Gereksinimler
+
+| Bileşen | Sürüm |
+|---|---|
+| Visual Studio 2022 | 17.8+ (.NET 8 desteği) |
+| .NET SDK | 8.0 |
+| SQL Server | LocalDB (VS ile gelir) veya SQL Server 2019/2022 / Express |
+| EF Core araçları | `dotnet tool install --global dotnet-ef --version 8.0.11` |
+
+## 2. Hızlı başlangıç (Visual Studio 2022)
+
+1. `CarRentalPortal.sln` dosyasını aç.
+2. `src/CarRentalPortal/appsettings.json` içindeki bağlantı dizesi varsayılan olarak **LocalDB**'dir:
+   ```
+   Server=(localdb)\MSSQLLocalDB;Database=CarRentalPortalDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True
+   ```
+3. **F5**. Uygulama açılışta `Database.Migrate()` çağırır, veritabanını ve tabloları kendisi oluşturur, örnek verileri ekler.
+4. Tarayıcıda `/Account/Login` açılır.
+
+### Giriş bilgileri
+- Kullanıcı adı: **admin**
+- Şifre: `CRP_ADMIN_PASSWORD` ortam değişkeni ya da `Seed:AdminPassword` ayarı ile **siz belirlersiniz**. Hiçbiri verilmezse demo şifresi `ORNEK-SIFRE-KALDIRILDI` kullanılır ve konsola uyarı yazılır.
+  ```powershell
+  $env:CRP_ADMIN_PASSWORD="KendiGucluSifreniz!"
+  dotnet run
+  ```
+- Şifreler **hash'lenerek** (ASP.NET Core `PasswordHasher`, PBKDF2-HMAC-SHA512, 100k iterasyon + tuz) saklanır; düz metin yoktur.
+
+## 3. Komut satırı ile çalıştırma
+
+```bash
+dotnet restore
+dotnet build                        # 0 hata / 0 uyarı
+dotnet ef database update           # (opsiyonel) migration'ı elle uygula
+dotnet run --project src/CarRentalPortal
+```
+
+SQL Server Express / tam sürüm kullanacaksanız bağlantı dizesini değiştirin:
+
+```json
+"DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=CarRentalPortalDb;Trusted_Connection=True;TrustServerCertificate=True"
+```
+
+LocalDB yoksa Docker ile:
+```bash
+docker compose -f docker-compose.sqlserver.yml up -d
+# appsettings.json: Server=localhost,1433;Database=CarRentalPortalDb;User Id=sa;Password=<sifre>;TrustServerCertificate=True
+```
+
+## 4. Veritabanı ilk kurulumu
+
+- **Otomatik:** uygulama açılışta `Migrate()` + seed çalıştırır.
+- **Elle (SSMS):** `db/01_create_database.sql` betiği idempotenttir; `sqlcmd -S . -i db/01_create_database.sql` ile de uygulanabilir.
+- **Migration eklemek:** `dotnet ef migrations add <Ad> -p src/CarRentalPortal` → `dotnet ef database update`.
+
+### Tablolar ve ilişkiler
+| Tablo | Alanlar (özet) | İlişki |
+|---|---|---|
+| `Users` | Username (unique), PasswordHash, Role, IsActive | — |
+| `Brands` | Name (unique), Country | 1→N Vehicles |
+| `Categories` | Name (unique), Description | 1→N Vehicles |
+| `Vehicles` | Plate (unique), Model, Year, DailyPrice, Status, ImageUrl | BrandId, CategoryId (FK, Restrict) |
+| `Customers` | FullName, Email, Phone, LicenseNo | 1→N Rentals |
+| `Rentals` | StartDate, EndDate, TotalPrice, Status | VehicleId, CustomerId (FK, Restrict) |
+
+Ek kısıtlar: `CK_Rentals_Dates` (EndDate > StartDate), `CK_Rentals_Total` (TotalPrice >= 0), `(VehicleId, StartDate, EndDate)` indeksi.
+
+## 5. Mimari
+
+```
+src/CarRentalPortal
+├── Controllers/      Account, Dashboard, Vehicles, Brands, Categories, Customers, Rentals, Home
+├── Data/             AppDbContext, DataSeeder
+├── Models/           User, Brand, Category, Vehicle, Customer, Rental (entity)
+├── ViewModels/       Login, Dashboard, VehicleForm/List, RentalForm/List, Brand/Category/Customer form, Availability
+├── Repositories/     IRepository<T> + Repository<T>, IVehicleRepository, IRentalRepository, …
+├── Services/         PasswordService (hash/verify)
+├── Migrations/       InitialCreate
+├── Views/            Bootstrap 5 yönetim şablonu (sidebar + kartlar + tablolar)
+└── wwwroot/          bootstrap, bootstrap-icons, admin.css, admin.js
+```
+
+- **Repository Pattern:** generic `IRepository<T>` + varlığa özel arayüzler; controller'lar DbContext'e doğrudan dokunmaz.
+- **Model / ViewModel ayrımı:** entity sınıfları veritabanını, ViewModel'ler ekranı temsil eder; form doğrulamaları ViewModel'de (`DataAnnotations`).
+- **Kimlik doğrulama:** Cookie Authentication; `[Authorize]` tüm yönetim controller'larında. Giriş yapılmadan `/`, `/Vehicles`, `/Rentals` … istekleri `/Account/Login?ReturnUrl=…` adresine yönlenir.
+- **CSRF:** tüm POST formlarında `[ValidateAntiForgeryToken]` + `@Html.AntiForgeryToken()`.
+
+## 6. AJAX işlemleri (sayfa yenilenmeden)
+
+| İşlem | Uç nokta | Ne yapar |
+|---|---|---|
+| Araç durum değiştirme | `POST /Vehicles/ToggleStatus/{id}` | Müsait ↔ Bakımda; satırdaki rozet ve anahtar anında güncellenir (`wwwroot/js/admin.js` → `toggleVehicleStatus`) |
+| Müsaitlik + fiyat sorgusu | `GET /Rentals/CheckAvailability?vehicleId&start&end` | Kiralama formunda tarih seçilince çalışır; çakışma varsa uyarı verir, yoksa gün sayısı ve toplam tutarı doldurur |
+
+Her iki uç da JSON döner ve yetkisiz istekte 302 → login'e yönlendirir; POST'ta antiforgery başlığı zorunludur.
+
+## 7. Rezervasyon çakışma kontrolü
+
+`RentalRepository.IsVehicleAvailableAsync` şu kuralı uygular:
+
+```
+iptal/tamamlanmamış kayıtlar arasında
+   mevcut.StartDate < yeni.EndDate  &&  yeni.StartDate < mevcut.EndDate
+ise araç doludur.
+```
+
+- AJAX kontrolü (form) + sunucu tarafı doğrulama (POST sırasında) **birlikte** çalışır; istemci atlatılsa bile kayıt engellenir.
+- Bakımdaki araç (`Status = Maintenance`) hiç rezerve edilemez.
+- Veritabanında ayrıca `CK_Rentals_Dates` kısıtı vardır.
+
+## 8. Test kanıtları (bu makinede çalıştırıldı)
+
+| Test | Sonuç |
+|---|---|
+| `dotnet build` | **0 hata, 0 uyarı** |
+| Migration üretimi + SQL betiği (`db/01_create_database.sql`) | Başarılı (SQL Server DDL üretildi) |
+| Girişsiz `GET /` ve `/Vehicles` | **302 → /Account/Login** |
+| Yanlış şifre | Form yeniden gelir, "Kullanıcı adı veya şifre hatalı." |
+| Doğru giriş | 302 → panel, çerez oluşur |
+| Araç ekleme / listeleme / filtre | 302 → listede görünür |
+| Müşteri ekleme | Kayıt oluşur, listede görünür |
+| Kiralama oluşturma (boş araç) | 302 → listede, tutar = gün × günlük fiyat |
+| **Çakışan kiralama** | "Seçilen araç bu tarih aralığında dolu." — kayıt açılmaz |
+| Geçmiş tarih | "Geçmiş tarih seçilemez." |
+| **AJAX durum değiştirme** | `{"ok":true,"status":2,"statusText":"Bakımda"}` |
+| **AJAX müsaitlik** | Dolu araç → `available:false`; boş araç → `available:true` + tutar |
+| CSRF token'sız POST | **400** |
+| Çıkış sonrası korumalı sayfa | 302 → login |
+
+> Not: Bu geliştirme makinesinde SQL Server bulunmadığı için işlevsel testler `UseInMemory=true` (yalnız test amaçlı, varsayılan **false**) ile yapıldı; SQL Server'a özgü şema/migration çıktısı `db/01_create_database.sql` olarak üretildi ve incelendi. Sınav makinesinde `UseInMemory=false` (varsayılan) ile LocalDB/SQL Server üzerinde çalışır.
+
+## 9. Sunum akışı (5 dakika)
+
+1. `/Account/Login` → girişsiz `/Vehicles`'a gitmeyi dene → login'e atıldığını göster.
+2. admin ile giriş → Panel: araç/kiralama/ciro kartları, son kiralamalar, marka dağılımı.
+3. **Araçlar** → yeni araç ekle → listede filtrele → satırdaki **AJAX anahtarı** ile Müsait/Bakımda değiştir (sayfa yenilenmiyor).
+4. **Kiralamalar → Yeni kiralama** → araç + tarihleri seç → AJAX müsaitlik kutusu yeşil ve tutar otomatik; dolu bir araca aynı tarihleri ver → kırmızı uyarı.
+5. Aynı kaydı POST ile zorla → sunucu reddeder (çakışma kontrolü).
+6. **Markalar/Kategoriler/Müşteriler** CRUD → silme engelleri (ilişkili kayıt varsa).
+7. Çıkış → korumalı sayfaya erişim engeli.
+
+## 10. GitHub'a yükleme
+
+- `.gitignore` hazır (`bin/`, `obj/`, `.vs/`, `appsettings.*.local.json`, `.env`).
+- **Sır yok:** bağlantı dizesi LocalDB/Trusted_Connection (parolasız); yönetici şifresi kod içinde tutulmaz, ortam değişkeni/seed ayarı ile verilir.
+- Yüklemeden önce kontrol:
+  ```bash
+  grep -rniE "password=|pwd=|apikey|secret" --include=*.cs --include=*.json . | grep -v "PasswordHash" | grep -v "AdminPassword"
+  ```
+- Önerilen: public repo + `db/01_create_database.sql` + bu README.
+
+## 11. Bilinen sınırlar (bilinçli)
+
+- Bu aşamada **ASP.NET Identity, SignalR ve kapsamlı müşteri arayüzü** kapsam dışı (final gereksinimleri).
+- Görsel yükleme URL ile yapılır (dosya yükleme finalde).
+- Loglama/audit, sayfalama ve rol yönetimi ekranı finalde eklenebilir.

@@ -1,0 +1,96 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Panel";
+}
+
+<div class="row g-3">
+    <div class="col-6 col-xl-3">
+        <div class="stat a">
+            <div class="lbl"><span class="ico"><i class="bi bi-car-front"></i></span> Toplam araç</div>
+            <div class="val">@Model.TotalVehicles</div>
+            <div class="hint">@Model.AvailableVehicles müsait · @Model.MaintenanceVehicles bakımda</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat b">
+            <div class="lbl"><span class="ico"><i class="bi bi-calendar2-check"></i></span> Aktif kiralama</div>
+            <div class="val">@Model.ActiveRentals</div>
+            <div class="hint">toplam @Model.TotalRentals kiralama</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat c">
+            <div class="lbl"><span class="ico"><i class="bi bi-people"></i></span> Müşteri</div>
+            <div class="val">@Model.TotalCustomers</div>
+            <div class="hint">kayıtlı müşteri</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat d">
+            <div class="lbl"><span class="ico"><i class="bi bi-cash-coin"></i></span> Ciro</div>
+            <div class="val">@Model.TotalRevenue.ToString("C0")</div>
+            <div class="hint">bu ay @Model.MonthlyRevenue.ToString("C0")</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Son kiralamalar</span>
+                <a asp-controller="Rentals" asp-action="Index" class="btn btn-sm btn-outline-secondary">Tümü</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                    <tr><th>Araç</th><th>Müşteri</th><th>Tarih</th><th>Tutar</th><th>Durum</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var r in Model.RecentRentals)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">@r.Vehicle</div>
+                                <div class="text-muted small">@r.Plate</div>
+                            </td>
+                            <td>@r.Customer</td>
+                            <td class="small">@r.StartDate.ToString("dd.MM.yyyy") → @r.EndDate.ToString("dd.MM.yyyy")</td>
+                            <td class="fw-semibold">@r.TotalPrice.ToString("C0")</td>
+                            <td><span class="badge badge-soft">@r.Status</span></td>
+                        </tr>
+                    }
+                    @if (!Model.RecentRentals.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">Henüz kiralama yok.</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">Marka dağılımı</div>
+            <div class="card-body">
+                @foreach (var b in Model.BrandStats)
+                {
+                    var pct = Model.TotalVehicles == 0 ? 0 : (int)Math.Round(b.Count * 100.0 / Model.TotalVehicles);
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small">
+                            <span class="fw-semibold">@b.Brand</span>
+                            <span class="text-muted">@b.Count araç · @b.Revenue.ToString("C0")</span>
+                        </div>
+                        <div class="progress mt-1" style="height:6px">
+                            <div class="progress-bar" style="width:@pct%;background:#6366f1"></div>
+                        </div>
+                    </div>
+                }
+                @if (!Model.BrandStats.Any())
+                {
+                    <div class="text-muted small">Veri yok.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

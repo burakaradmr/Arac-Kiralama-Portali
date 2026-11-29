@@ -1,0 +1,47 @@
+@model List<Customer>
+@{
+    ViewData["Title"] = "Müşteriler";
+    var counts = ViewBag.RentalCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var search = ViewBag.Search as string;
+}
+<div class="card mb-3">
+    <div class="card-body py-3">
+        <form method="get" class="row g-2">
+            <div class="col-md-6">
+                <input name="search" value="@search" class="form-control" placeholder="Ad, e-posta veya telefon" />
+            </div>
+            <div class="col-md-2"><button class="btn btn-primary w-100">Ara</button></div>
+            <div class="col-md-2"><a asp-action="Index" class="btn btn-outline-secondary w-100">Sıfırla</a></div>
+            <div class="col-md-2 text-end"><a asp-action="Create" class="btn btn-primary w-100">Yeni müşteri</a></div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Ad soyad</th><th>İletişim</th><th>Ehliyet</th><th>Kiralama</th><th>Kayıt</th><th class="text-end"></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td class="fw-semibold">@c.FullName</td>
+                <td class="small">@c.Email<br /><span class="text-muted">@c.Phone</span></td>
+                <td class="text-muted small">@c.LicenseNo</td>
+                <td><span class="badge badge-soft">@(counts.ContainsKey(c.Id) ? counts[c.Id] : 0)</span></td>
+                <td class="text-muted small">@c.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                <td class="text-end">
+                    <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                    <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" data-confirm="@c.FullName silinsin mi?">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
+                </td>
+            </tr>
+        }
+        @if (!Model.Any())
+        {
+            <tr><td colspan="6" class="text-center text-muted py-4">Müşteri bulunamadı.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,78 @@
+@{
+    var controller = (ViewContext.RouteData.Values["controller"] as string ?? "").ToLowerInvariant();
+    string Active(string name) => controller == name ? "active" : "";
+    var displayName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity?.Name ?? "Yönetici";
+    var initials = string.Join("", displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0])).ToUpperInvariant();
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Araç Kiralama Paneli</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.css" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body>
+<div class="app">
+    <aside class="side">
+        <div class="brand"><i class="bi bi-car-front-fill"></i> AraçKiralama</div>
+        <div class="nav-label">Yönetim</div>
+        <a class="@Active("dashboard")" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i> Panel</a>
+        <a class="@Active("vehicles")" asp-controller="Vehicles" asp-action="Index"><i class="bi bi-car-front"></i> Araçlar</a>
+        <a class="@Active("rentals")" asp-controller="Rentals" asp-action="Index"><i class="bi bi-calendar2-check"></i> Kiralamalar</a>
+        <div class="nav-label">Tanımlar</div>
+        <a class="@Active("brands")" asp-controller="Brands" asp-action="Index"><i class="bi bi-tags"></i> Markalar</a>
+        <a class="@Active("categories")" asp-controller="Categories" asp-action="Index"><i class="bi bi-grid"></i> Kategoriler</a>
+        <a class="@Active("customers")" asp-controller="Customers" asp-action="Index"><i class="bi bi-people"></i> Müşteriler</a>
+        <div class="foot">
+            <b style="color:#a5b4fc">20251129012</b><br />
+            İnternet Programcılığı I · Proje
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="top">
+            <div>
+                <div class="crumb">Yönetim paneli / @ViewData["Title"]</div>
+                <h1>@ViewData["Title"]</h1>
+            </div>
+            <div class="spacer"></div>
+            <div class="user-chip">
+                <span class="avatar">@initials</span>
+                <span>@displayName</span>
+            </div>
+            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-outline-secondary btn-sm" type="submit">
+                    <i class="bi bi-box-arrow-right"></i> Çıkış
+                </button>
+            </form>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show py-2" role="alert">
+                @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show py-2" role="alert">
+                @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+</div>
+
+@Html.AntiForgeryToken()
+<script src="~/lib/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="~/js/admin.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

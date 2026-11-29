@@ -1,0 +1,109 @@
+@model VehicleListViewModel
+@{
+    ViewData["Title"] = "Araçlar";
+}
+
+<div class="card mb-3">
+    <div class="card-body py-3">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Ara</label>
+                <input name="search" value="@Model.Search" class="form-control" placeholder="Plaka veya model" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Marka</label>
+                <select name="brandId" class="form-select">
+                    <option value="">Tümü</option>
+                    @foreach (var b in Model.Brands)
+                    {
+                        <option value="@b.Id" selected="@(Model.BrandId == b.Id)">@b.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Durum</label>
+                <select name="status" class="form-select">
+                    <option value="">Tümü</option>
+                    <option value="0" selected="@(Model.Status == VehicleStatus.Available)">Müsait</option>
+                    <option value="1" selected="@(Model.Status == VehicleStatus.Rented)">Kirada</option>
+                    <option value="2" selected="@(Model.Status == VehicleStatus.Maintenance)">Bakımda</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button class="btn btn-primary w-100">Filtrele</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Sıfırla</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="text-muted small">@Model.TotalCount araç · @Model.AvailableCount müsait · @Model.Items.Count listelenen</div>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Yeni araç</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+            <tr>
+                <th style="width:60px"></th>
+                <th>Plaka</th>
+                <th>Araç</th>
+                <th>Marka / Kategori</th>
+                <th>Günlük</th>
+                <th>Durum</th>
+                <th style="width:120px">Hızlı işlem</th>
+                <th style="width:130px"></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var v in Model.Items)
+            {
+                <tr>
+                    <td>
+                        @if (!string.IsNullOrWhiteSpace(v.ImageUrl))
+                        {
+                            <img src="@v.ImageUrl" class="thumb" alt="@v.Plate" />
+                        }
+                        else
+                        {
+                            <span class="thumb d-inline-grid place-items-center"></span>
+                        }
+                    </td>
+                    <td class="fw-semibold">@v.Plate</td>
+                    <td>
+                        <div>@v.Model</div>
+                        <div class="text-muted small">@v.Year</div>
+                    </td>
+                    <td class="small">@v.Brand<br /><span class="text-muted">@v.Category</span></td>
+                    <td class="fw-semibold">@v.DailyPrice.ToString("C0")</td>
+                    <td><span id="status-@v.Id" class="badge @(v.Status == VehicleStatus.Available ? "badge-ok" : v.Status == VehicleStatus.Rented ? "badge-warn" : "badge-danger")">@v.StatusText</span></td>
+                    <td>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" id="switch-@v.Id"
+                                   checked="@(v.Status == VehicleStatus.Available)"
+                                   onchange="toggleVehicleStatus(this, @v.Id)" />
+                            <label class="form-check-label small text-muted" for="switch-@v.Id">müsait</label>
+                        </div>
+                    </td>
+                    <td class="text-end">
+                        <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                        <form asp-action="Delete" asp-route-id="@v.Id" method="post" class="d-inline" data-confirm="@v.Plate silinsin mi?">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Items.Any())
+            {
+                <tr><td colspan="8" class="text-center text-muted py-4">Kayıt bulunamadı.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="text-muted small mt-2">
+    <i class="bi bi-info-circle"></i> Durum anahtarı AJAX ile çalışır: sayfa yenilenmeden müsait/bakımda arasında geçer.
+</div>

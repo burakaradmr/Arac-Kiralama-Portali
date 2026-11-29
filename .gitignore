@@ -1,0 +1,32 @@
+## Visual Studio / .NET
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.dbmdl
+
+## Yayın
+publish/
+*.pubxml.user
+
+## Gizli bilgiler
+appsettings.Production.json
+appsettings.*.local.json
+.env
+*.pfx
+*.key
+
+## OS / araç
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+## Test çıktıları
+TestResults/
+coverage*.json

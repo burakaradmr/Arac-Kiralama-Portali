@@ -1,0 +1,19 @@
+@model VehicleFormViewModel
+@{
+    ViewData["Title"] = "Yeni araç";
+}
+<div class="card">
+    <div class="card-header">Araç bilgileri</div>
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+            <partial name="_Form" model="Model" />
+            <div class="mt-4 d-flex gap-2">
+                <button class="btn btn-primary"><i class="bi bi-check2"></i> Kaydet</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,59 @@
+@model RentalFormViewModel
+
+<input type="hidden" id="RentalId" value="@Model.Id" />
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="VehicleId" class="form-label"></label>
+        <select asp-for="VehicleId" class="form-select" id="VehicleId">
+            <option value="0">Araç seçin</option>
+            @foreach (var v in Model.Vehicles)
+            {
+                <option value="@v.Id" selected="@(Model.VehicleId == v.Id)">
+                    @v.Plate · @v.Model (@v.DailyPrice.ToString("C0")/gün)
+                </option>
+            }
+        </select>
+        <span asp-validation-for="VehicleId" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="CustomerId" class="form-label"></label>
+        <select asp-for="CustomerId" class="form-select">
+            <option value="0">Müşteri seçin</option>
+            @foreach (var c in Model.Customers)
+            {
+                <option value="@c.Id" selected="@(Model.CustomerId == c.Id)">@c.FullName</option>
+            }
+        </select>
+        <span asp-validation-for="CustomerId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="StartDate" class="form-label"></label>
+        <input asp-for="StartDate" class="form-control" type="date" id="StartDate" />
+        <span asp-validation-for="StartDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="EndDate" class="form-label"></label>
+        <input asp-for="EndDate" class="form-control" type="date" id="EndDate" />
+        <span asp-validation-for="EndDate" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<RentalStatus>()"></select>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Hesaplanan tutar (₺)</label>
+        <input id="totalPrice" class="form-control" readonly value="@(Model.TotalPrice > 0 ? Model.TotalPrice.ToString("0.00") : "")" />
+    </div>
+    <div class="col-md-8">
+        <label class="form-label">Müsaitlik</label>
+        <div id="availabilityBox" class="alert alert-secondary py-2 mb-0">Araç ve tarihleri seçin.</div>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Notes" class="form-label"></label>
+        <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+    </div>
+</div>
