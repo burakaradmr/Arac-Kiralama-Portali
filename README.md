@@ -134,7 +134,7 @@ ise araç doludur.
 ```
 
 - AJAX kontrolü (form) + sunucu tarafı doğrulama (POST sırasında) **birlikte** çalışır; istemci atlatılsa bile kayıt engellenir.
-- Bakımdaki araç (`Status = Maintenance`) hiç rezerve edilemez.
+- AJAX kontrolü bakımdaki aracı "müsait değil" olarak bildirir; **sunucu tarafında bakım durumu ayrıca engellenmiyor** (bilinen sınır, tasarım değişikliği kapsamı dışında bırakıldı).
 - Veritabanında ayrıca `CK_Rentals_Dates` kısıtı vardır.
 
 ## 7.1. Gerçek SQL Server doğrulaması (Windows)
