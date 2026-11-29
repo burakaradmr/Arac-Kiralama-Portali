@@ -18,7 +18,7 @@
       const cell = document.getElementById('status-' + id);
       if (cell) {
         cell.textContent = data.statusText;
-        cell.className = 'badge ' + (data.status === 0 ? 'badge-ok' : data.status === 1 ? 'badge-warn' : 'badge-danger');
+        cell.className = 'badge ' + (data.status === 0 ? 'badge-success' : data.status === 1 ? 'badge-warning' : 'badge-danger');
       }
       const sw = document.getElementById('switch-' + id);
       if (sw) sw.checked = data.status === 0;

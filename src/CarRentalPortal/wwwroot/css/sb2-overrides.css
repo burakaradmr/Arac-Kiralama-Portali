@@ -1,0 +1,9 @@
+/* SB Admin 2 üzerine minimum ekleme — tema dosyalarına dokunulmadı */
+.thumb{width:46px;height:34px;object-fit:cover;border-radius:.25rem;background:#eaecf4;display:inline-block}
+.avatar-sm{width:32px;height:32px;font-size:12px}
+.progress-sm{height:.5rem}
+.table td,.table th{vertical-align:middle}
+.card-stat .text-xs{letter-spacing:.05em}
+
+/* marka adı tek satırda kalsın */
+.sidebar-brand-text{font-size:1rem;white-space:nowrap}

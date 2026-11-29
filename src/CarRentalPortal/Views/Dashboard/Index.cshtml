@@ -3,92 +3,125 @@
     ViewData["Title"] = "Panel";
 }
 
-<div class="row g-3">
-    <div class="col-6 col-xl-3">
-        <div class="stat a">
-            <div class="lbl"><span class="ico"><i class="bi bi-car-front"></i></span> Toplam araç</div>
-            <div class="val">@Model.TotalVehicles</div>
-            <div class="hint">@Model.AvailableVehicles müsait · @Model.MaintenanceVehicles bakımda</div>
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Toplam araç</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalVehicles</div>
+                        <div class="small text-gray-600 mt-1">@Model.AvailableVehicles müsait · @Model.MaintenanceVehicles bakımda</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-car fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-6 col-xl-3">
-        <div class="stat b">
-            <div class="lbl"><span class="ico"><i class="bi bi-calendar2-check"></i></span> Aktif kiralama</div>
-            <div class="val">@Model.ActiveRentals</div>
-            <div class="hint">toplam @Model.TotalRentals kiralama</div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Aktif kiralama</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.ActiveRentals</div>
+                        <div class="small text-gray-600 mt-1">toplam @Model.TotalRentals kiralama</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-calendar-check fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-6 col-xl-3">
-        <div class="stat c">
-            <div class="lbl"><span class="ico"><i class="bi bi-people"></i></span> Müşteri</div>
-            <div class="val">@Model.TotalCustomers</div>
-            <div class="hint">kayıtlı müşteri</div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Müşteri</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalCustomers</div>
+                        <div class="small text-gray-600 mt-1">kayıtlı müşteri</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-users fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="col-6 col-xl-3">
-        <div class="stat d">
-            <div class="lbl"><span class="ico"><i class="bi bi-cash-coin"></i></span> Ciro</div>
-            <div class="val">@Model.TotalRevenue.ToString("C0")</div>
-            <div class="hint">bu ay @Model.MonthlyRevenue.ToString("C0")</div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Ciro</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalRevenue.ToString("C0")</div>
+                        <div class="small text-gray-600 mt-1">bu ay @Model.MonthlyRevenue.ToString("C0")</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-lira-sign fa-2x text-gray-300"></i></div>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
-<div class="row g-3 mt-1">
-    <div class="col-lg-8">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span>Son kiralamalar</span>
-                <a asp-controller="Rentals" asp-action="Index" class="btn btn-sm btn-outline-secondary">Tümü</a>
+<div class="row">
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary">Son kiralamalar</h6>
+                <a asp-controller="Rentals" asp-action="Index" class="btn btn-sm btn-outline-primary">Tümü</a>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead>
-                    <tr><th>Araç</th><th>Müşteri</th><th>Tarih</th><th>Tutar</th><th>Durum</th></tr>
-                    </thead>
-                    <tbody>
-                    @foreach (var r in Model.RecentRentals)
-                    {
-                        <tr>
-                            <td>
-                                <div class="fw-semibold">@r.Vehicle</div>
-                                <div class="text-muted small">@r.Plate</div>
-                            </td>
-                            <td>@r.Customer</td>
-                            <td class="small">@r.StartDate.ToString("dd.MM.yyyy") → @r.EndDate.ToString("dd.MM.yyyy")</td>
-                            <td class="fw-semibold">@r.TotalPrice.ToString("C0")</td>
-                            <td><span class="badge badge-soft">@r.Status</span></td>
-                        </tr>
-                    }
-                    @if (!Model.RecentRentals.Any())
-                    {
-                        <tr><td colspan="5" class="text-center text-muted py-4">Henüz kiralama yok.</td></tr>
-                    }
-                    </tbody>
-                </table>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered mb-0">
+                        <thead class="thead-light">
+                            <tr><th>Araç</th><th>Müşteri</th><th>Tarih</th><th>Tutar</th><th>Durum</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var r in Model.RecentRentals)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="font-weight-bold">@r.Vehicle</div>
+                                    <div class="small text-gray-600">@r.Plate</div>
+                                </td>
+                                <td>@r.Customer</td>
+                                <td class="small">@r.StartDate.ToString("dd.MM.yyyy") → @r.EndDate.ToString("dd.MM.yyyy")</td>
+                                <td class="font-weight-bold">@r.TotalPrice.ToString("C0")</td>
+                                <td><span class="badge badge-info">@r.Status</span></td>
+                            </tr>
+                        }
+                        @if (!Model.RecentRentals.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-gray-600 py-4">Henüz kiralama yok.</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
-    <div class="col-lg-4">
-        <div class="card h-100">
-            <div class="card-header">Marka dağılımı</div>
+
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Marka dağılımı</h6>
+            </div>
             <div class="card-body">
                 @foreach (var b in Model.BrandStats)
                 {
                     var pct = Model.TotalVehicles == 0 ? 0 : (int)Math.Round(b.Count * 100.0 / Model.TotalVehicles);
                     <div class="mb-3">
                         <div class="d-flex justify-content-between small">
-                            <span class="fw-semibold">@b.Brand</span>
-                            <span class="text-muted">@b.Count araç · @b.Revenue.ToString("C0")</span>
+                            <span class="font-weight-bold text-gray-800">@b.Brand</span>
+                            <span class="text-gray-600">@b.Count araç · @b.Revenue.ToString("C0")</span>
                         </div>
-                        <div class="progress mt-1" style="height:6px">
-                            <div class="progress-bar" style="width:@pct%;background:#6366f1"></div>
+                        <div class="progress progress-sm mt-1">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width:@pct%" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                     </div>
                 }
                 @if (!Model.BrandStats.Any())
                 {
-                    <div class="text-muted small">Veri yok.</div>
+                    <div class="small text-gray-600">Veri yok.</div>
                 }
             </div>
         </div>

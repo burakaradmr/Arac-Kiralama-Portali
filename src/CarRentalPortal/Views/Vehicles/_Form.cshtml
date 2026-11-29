@@ -1,30 +1,30 @@
 @model VehicleFormViewModel
 
-<div class="row g-3">
-    <div class="col-md-4">
-        <label asp-for="Plate" class="form-label"></label>
+<div class="form-row">
+    <div class="form-group col-md-4">
+        <label asp-for="Plate" class="small font-weight-bold"></label>
         <input asp-for="Plate" class="form-control text-uppercase" placeholder="34 ABC 123" />
         <span asp-validation-for="Plate" class="text-danger small"></span>
     </div>
-    <div class="col-md-4">
-        <label asp-for="Model" class="form-label"></label>
+    <div class="form-group col-md-4">
+        <label asp-for="Model" class="small font-weight-bold"></label>
         <input asp-for="Model" class="form-control" placeholder="Clio 1.0" />
         <span asp-validation-for="Model" class="text-danger small"></span>
     </div>
-    <div class="col-md-2">
-        <label asp-for="Year" class="form-label"></label>
+    <div class="form-group col-md-2">
+        <label asp-for="Year" class="small font-weight-bold"></label>
         <input asp-for="Year" class="form-control" type="number" min="1990" max="2100" />
         <span asp-validation-for="Year" class="text-danger small"></span>
     </div>
-    <div class="col-md-2">
-        <label asp-for="DailyPrice" class="form-label"></label>
+    <div class="form-group col-md-2">
+        <label asp-for="DailyPrice" class="small font-weight-bold"></label>
         <input asp-for="DailyPrice" class="form-control" type="number" step="0.01" min="0" />
         <span asp-validation-for="DailyPrice" class="text-danger small"></span>
     </div>
 
-    <div class="col-md-4">
-        <label asp-for="BrandId" class="form-label"></label>
-        <select asp-for="BrandId" class="form-select">
+    <div class="form-group col-md-4">
+        <label asp-for="BrandId" class="small font-weight-bold"></label>
+        <select asp-for="BrandId" class="custom-select">
             <option value="0">Seçiniz</option>
             @foreach (var b in Model.Brands)
             {
@@ -33,9 +33,9 @@
         </select>
         <span asp-validation-for="BrandId" class="text-danger small"></span>
     </div>
-    <div class="col-md-4">
-        <label asp-for="CategoryId" class="form-label"></label>
-        <select asp-for="CategoryId" class="form-select">
+    <div class="form-group col-md-4">
+        <label asp-for="CategoryId" class="small font-weight-bold"></label>
+        <select asp-for="CategoryId" class="custom-select">
             <option value="0">Seçiniz</option>
             @foreach (var c in Model.Categories)
             {
@@ -44,14 +44,14 @@
         </select>
         <span asp-validation-for="CategoryId" class="text-danger small"></span>
     </div>
-    <div class="col-md-4">
-        <label asp-for="Status" class="form-label"></label>
-        <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<VehicleStatus>()"></select>
+    <div class="form-group col-md-4">
+        <label asp-for="Status" class="small font-weight-bold"></label>
+        <select asp-for="Status" class="custom-select" asp-items="Html.GetEnumSelectList<VehicleStatus>()"></select>
     </div>
 
-    <div class="col-12">
-        <label asp-for="ImageUrl" class="form-label"></label>
+    <div class="form-group col-12">
+        <label asp-for="ImageUrl" class="small font-weight-bold"></label>
         <input asp-for="ImageUrl" class="form-control" placeholder="https://... (opsiyonel)" />
-        <div class="form-text">Boş bırakılabilir. Örnek: araç fotoğrafı URL'si.</div>
+        <small class="form-text text-gray-600">Boş bırakılabilir. Örnek: araç fotoğrafı URL'si.</small>
     </div>
 </div>

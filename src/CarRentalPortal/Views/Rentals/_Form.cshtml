@@ -2,10 +2,10 @@
 
 <input type="hidden" id="RentalId" value="@Model.Id" />
 
-<div class="row g-3">
-    <div class="col-md-6">
-        <label asp-for="VehicleId" class="form-label"></label>
-        <select asp-for="VehicleId" class="form-select" id="VehicleId">
+<div class="form-row">
+    <div class="form-group col-md-6">
+        <label asp-for="VehicleId" class="small font-weight-bold"></label>
+        <select asp-for="VehicleId" class="custom-select" id="VehicleId">
             <option value="0">Araç seçin</option>
             @foreach (var v in Model.Vehicles)
             {
@@ -16,9 +16,9 @@
         </select>
         <span asp-validation-for="VehicleId" class="text-danger small"></span>
     </div>
-    <div class="col-md-6">
-        <label asp-for="CustomerId" class="form-label"></label>
-        <select asp-for="CustomerId" class="form-select">
+    <div class="form-group col-md-6">
+        <label asp-for="CustomerId" class="small font-weight-bold"></label>
+        <select asp-for="CustomerId" class="custom-select">
             <option value="0">Müşteri seçin</option>
             @foreach (var c in Model.Customers)
             {
@@ -28,32 +28,32 @@
         <span asp-validation-for="CustomerId" class="text-danger small"></span>
     </div>
 
-    <div class="col-md-4">
-        <label asp-for="StartDate" class="form-label"></label>
+    <div class="form-group col-md-4">
+        <label asp-for="StartDate" class="small font-weight-bold"></label>
         <input asp-for="StartDate" class="form-control" type="date" id="StartDate" />
         <span asp-validation-for="StartDate" class="text-danger small"></span>
     </div>
-    <div class="col-md-4">
-        <label asp-for="EndDate" class="form-label"></label>
+    <div class="form-group col-md-4">
+        <label asp-for="EndDate" class="small font-weight-bold"></label>
         <input asp-for="EndDate" class="form-control" type="date" id="EndDate" />
         <span asp-validation-for="EndDate" class="text-danger small"></span>
     </div>
-    <div class="col-md-4">
-        <label asp-for="Status" class="form-label"></label>
-        <select asp-for="Status" class="form-select" asp-items="Html.GetEnumSelectList<RentalStatus>()"></select>
+    <div class="form-group col-md-4">
+        <label asp-for="Status" class="small font-weight-bold"></label>
+        <select asp-for="Status" class="custom-select" asp-items="Html.GetEnumSelectList<RentalStatus>()"></select>
     </div>
 
-    <div class="col-md-4">
-        <label class="form-label">Hesaplanan tutar (₺)</label>
+    <div class="form-group col-md-4">
+        <label class="small font-weight-bold">Hesaplanan tutar (₺)</label>
         <input id="totalPrice" class="form-control" readonly value="@(Model.TotalPrice > 0 ? Model.TotalPrice.ToString("0.00") : "")" />
     </div>
-    <div class="col-md-8">
-        <label class="form-label">Müsaitlik</label>
+    <div class="form-group col-md-8">
+        <label class="small font-weight-bold">Müsaitlik</label>
         <div id="availabilityBox" class="alert alert-secondary py-2 mb-0">Araç ve tarihleri seçin.</div>
     </div>
 
-    <div class="col-12">
-        <label asp-for="Notes" class="form-label"></label>
+    <div class="form-group col-12">
+        <label asp-for="Notes" class="small font-weight-bold"></label>
         <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
     </div>
 </div>
