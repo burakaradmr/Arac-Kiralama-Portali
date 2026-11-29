@@ -1,22 +1,24 @@
 @model CategoryFormViewModel
 @{ ViewData["Title"] = "Kategori düzenle"; }
-<div class="card" style="max-width:560px">
-    <div class="card-header">@Model.Name</div>
+<div class="card shadow mb-4" style="max-width:640px">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">@Model.Name</h6>
+    </div>
     <div class="card-body">
         <form asp-action="Edit" method="post">
             <input type="hidden" asp-for="Id" />
             <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
-            <div class="mb-3">
-                <label asp-for="Name" class="form-label"></label>
+            <div class="form-group">
+                <label asp-for="Name" class="small font-weight-bold"></label>
                 <input asp-for="Name" class="form-control" />
                 <span asp-validation-for="Name" class="text-danger small"></span>
             </div>
-            <div class="mb-3">
-                <label asp-for="Description" class="form-label"></label>
+            <div class="form-group">
+                <label asp-for="Description" class="small font-weight-bold"></label>
                 <textarea asp-for="Description" class="form-control" rows="3"></textarea>
             </div>
-            <button class="btn btn-primary">Güncelle</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            <button class="btn btn-primary"><i class="fas fa-save mr-1"></i>Güncelle</button>
+            <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
         </form>
     </div>
 </div>

@@ -3,34 +3,53 @@
     Layout = "_AuthLayout";
     ViewData["Title"] = "Yönetici girişi";
 }
-<div class="box">
-    <div class="logo"><i class="bi bi-car-front-fill"></i> AraçKiralama</div>
-    <div class="sub">Yönetici paneline giriş yapın</div>
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-xl-5 col-lg-6 col-md-8">
+            <div class="card o-hidden border-0 shadow-lg my-5">
+                <div class="card-body p-0">
+                    <div class="p-5">
+                        <div class="text-center">
+                            <h1 class="h4 text-gray-900 mb-4">
+                                <i class="fas fa-car text-primary mr-2"></i>Araç Kiralama
+                            </h1>
+                            <p class="small text-gray-600 mb-4">Yönetici paneline giriş yapın</p>
+                        </div>
 
-    <form asp-action="Login" method="post">
-        <input type="hidden" asp-for="ReturnUrl" />
-        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 @(ViewData.ModelState.IsValid ? "d-none" : "")"></div>
+                        <form asp-action="Login" method="post" class="user">
+                            <input type="hidden" asp-for="ReturnUrl" />
+                            <div asp-validation-summary="ModelOnly"
+                                 class="alert alert-danger py-2 @(ViewData.ModelState.IsValid ? "d-none" : "")"></div>
 
-        <div class="mb-3">
-            <label asp-for="Username" class="form-label"></label>
-            <input asp-for="Username" class="form-control" autocomplete="username" autofocus />
-            <span asp-validation-for="Username" class="text-danger small"></span>
+                            <div class="form-group">
+                                <label asp-for="Username" class="small font-weight-bold text-gray-700"></label>
+                                <input asp-for="Username" class="form-control form-control-user"
+                                       autocomplete="username" autofocus />
+                                <span asp-validation-for="Username" class="text-danger small"></span>
+                            </div>
+                            <div class="form-group">
+                                <label asp-for="Password" class="small font-weight-bold text-gray-700"></label>
+                                <input asp-for="Password" class="form-control form-control-user"
+                                       autocomplete="current-password" />
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                            </div>
+
+                            <div class="custom-control custom-checkbox small mb-3">
+                                <input asp-for="RememberMe" class="custom-control-input" />
+                                <label asp-for="RememberMe" class="custom-control-label"></label>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-user btn-block">Giriş yap</button>
+                        </form>
+
+                        <hr />
+                        <div class="text-center small text-gray-600">
+                            Bu panel yalnızca yetkili yöneticiler içindir.
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-        <div class="mb-3">
-            <label asp-for="Password" class="form-label"></label>
-            <input asp-for="Password" class="form-control" autocomplete="current-password" />
-            <span asp-validation-for="Password" class="text-danger small"></span>
-        </div>
-        <div class="form-check mb-3">
-            <input asp-for="RememberMe" class="form-check-input" />
-            <label asp-for="RememberMe" class="form-check-label small"></label>
-        </div>
-
-        <button type="submit" class="btn btn-primary w-100 py-2">Giriş yap</button>
-    </form>
-
-    <div class="text-center text-muted mt-3" style="font-size:11.5px">
-        Bu panel yalnızca yetkili yöneticiler içindir.
     </div>
 </div>
 
