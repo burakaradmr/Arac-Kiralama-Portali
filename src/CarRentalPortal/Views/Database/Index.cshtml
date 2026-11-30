@@ -1,0 +1,78 @@
+@model DatabaseOverviewViewModel
+@{
+    ViewData["Title"] = "Veritabanı";
+}
+
+<div class="row">
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Veritabanı</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.DatabaseName</div>
+                <div class="small text-gray-600 mt-1">@Model.DataSource</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Tablo sayısı</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Tables.Count</div>
+                <div class="small text-gray-600 mt-1">toplam @Model.TotalRows satır</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Bağlı kullanıcı</div>
+                <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.LoginName</div>
+                <div class="small text-gray-600 mt-1">salt okunur görünüm</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Sunucu</h6>
+    </div>
+    <div class="card-body">
+        <div class="small text-gray-800"><i class="fas fa-server mr-2 text-gray-400"></i>@Model.ServerVersion</div>
+        <div class="small text-gray-600 mt-2">
+            <i class="fas fa-table mr-2 text-gray-400"></i>Migration: @string.Join(", ", Model.Migrations)
+        </div>
+    </div>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Tablolar</h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" width="100%" cellspacing="0">
+                <thead class="thead-light">
+                    <tr><th>Tablo</th><th style="width:140px">Satır</th><th style="width:110px"></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var t in Model.Tables)
+                {
+                    <tr>
+                        <td class="font-weight-bold">@t.Name</td>
+                        <td>@t.RowCount</td>
+                        <td><a asp-action="Table" asp-route-name="@t.Name" class="btn btn-sm btn-outline-primary">Görüntüle</a></td>
+                    </tr>
+                }
+                @if (Model.Tables.Count == 0)
+                {
+                    <tr><td colspan="3" class="text-center text-gray-600 py-4">Tablo yok.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="small text-gray-600 mt-2">
+            <i class="fas fa-lock mr-1"></i>Bu ekran salt okunurdur: yalnızca tablo ve satır görüntüler, veri değiştirmez.
+        </div>
+    </div>
+</div>
