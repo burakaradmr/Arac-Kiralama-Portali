@@ -35,7 +35,7 @@ ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repo
   3. Hiçbiri yoksa uygulama **rastgele 16 karakterlik** bir şifre üretir ve **yalnızca ilk açılışta konsola bir kez** yazar:
      ```
      warn: Program[0]
-            Ilk sifre (bir kez gosterilir): ORNEK-SIFRE-KALDIRILDI
+            Ilk sifre (bir kez gosterilir): <rastgele-16-karakter>
      ```
      Bu şifreyi not alın; tekrar gösterilmez. Kalıcı kullanım için ortam değişkeni tanımlayın.
   ```powershell

@@ -54,7 +54,7 @@ SELECT COUNT(*) AS arac FROM Vehicles;                         -- 7
 ## 3. Uygulamayı çalıştır
 
 ```powershell
-$env:CRP_ADMIN_PASSWORD="ORNEK-SIFRE-KALDIRILDI"
+$env:CRP_ADMIN_PASSWORD="<kendi-guvenli-sifreniz>"
 dotnet run --project src/CarRentalPortal
 # veya Visual Studio: F5
 ```
