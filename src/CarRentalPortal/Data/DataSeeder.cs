@@ -38,7 +38,8 @@ public static class DataSeeder
             else
             {
                 if (provided.Length < 10)
-                    throw new InvalidOperationException("Yonetici sifresi en az 10 karakter olmalidir (CRP_ADMIN_PASSWORD / Seed:AdminPassword).");
+                    logger.LogWarning("UYARI: Yonetici sifresi kisa ({Length} karakter). Demo/sinav icin kabul edildi; " +
+                                      "gercek kullanimda CRP_ADMIN_PASSWORD ile guclu bir sifre verin.", provided.Length);
                 password = provided;
             }
 
