@@ -2,9 +2,11 @@
 
 **Ders:** İnternet Programcılığı I · **Öğrenci no:** 20251129012 · **Ara sınav:** 30 Kasım 2026, 10.30
 
-**GitHub (private):** https://github.com/burakaradmr/Arac-Kiralama-Portali
+**GitHub:** https://github.com/burakaradmr/Arac-Kiralama-Portali
 
-ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repository Pattern + Cookie Authentication + Bootstrap 5 yönetici paneli. Responsive, AJAX destekli, GitHub'a yüklenebilir.
+> **Bu dal: `net7-uyumlu`** — hedef çatı `net7.0`, EF Core 7.0.20. `master` dalı .NET 8 olarak kalır ve canlı site onu kullanır. Bu dalda tasarım, işlev ve veritabanı şeması aynıdır; yalnızca çatı ve paket sürümleri düşürülmüştür.
+
+ASP.NET Core MVC (**net7.0** dalı) + SQL Server + EF Core (Code First & Migration) + Repository Pattern + Cookie Authentication + Bootstrap 5 yönetici paneli. Responsive, AJAX destekli, GitHub'a yüklenebilir.
 
 ---
 
@@ -12,10 +14,10 @@ ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repo
 
 | Bileşen | Sürüm |
 |---|---|
-| Visual Studio 2022 | 17.8+ (.NET 8 desteği) |
-| .NET SDK | 8.0 |
+| Visual Studio 2022 | 17.4+ (.NET 7 desteği) |
+| .NET SDK | **7.0** (8.0 SDK ile de derlenir) |
 | SQL Server | LocalDB (VS ile gelir) veya SQL Server 2019/2022 / Express |
-| EF Core araçları | `dotnet tool install --global dotnet-ef --version 8.0.11` |
+| EF Core 7 araçları | `dotnet tool install --global dotnet-ef --version 7.0.20` |
 
 ## 2. Hızlı başlangıç (Visual Studio 2022)
 
