@@ -76,6 +76,13 @@ docker compose -f docker-compose.sqlserver.yml up -d
 # appsettings.json: Server=localhost,1433;Database=CarRentalPortalDb;User Id=sa;Password=<sifre>;TrustServerCertificate=True
 ```
 
+## 3.1. Veritabanını görme (LocalDB)
+
+- **SSMS:** Server `(localdb)\MSSQLLocalDB` · Windows Authentication → Databases → CarRentalPortalDb → Tables → sağ tık → *Select Top 1000 Rows*
+- **Visual Studio:** View → SQL Server Object Explorer → aynı yol → *View Data*
+- **Terminal:** `sqlcmd -S "(localdb)\MSSQLLocalDB" -d CarRentalPortalDb -Q "SELECT * FROM Vehicles"`
+- **Uygulama içi:** `/Database` (admin girişi) — salt okunur tablo gezgini
+
 ## 4. Veritabanı ilk kurulumu
 
 - **Otomatik:** uygulama açılışta `Migrate()` + seed çalıştırır.
