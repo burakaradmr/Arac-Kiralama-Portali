@@ -52,6 +52,19 @@ public static class DataSeeder
             await db.SaveChangesAsync();
         }
 
+        // Var olan admin sifresini sifirlamak icin: CRP_RESET_ADMIN=<yeni-sifre>
+        var resetTo = Environment.GetEnvironmentVariable("CRP_RESET_ADMIN");
+        if (!string.IsNullOrWhiteSpace(resetTo))
+        {
+            var admin = await db.Users.FirstOrDefaultAsync(u => u.Username == "admin");
+            if (admin is not null)
+            {
+                admin.PasswordHash = passwords.Hash(resetTo!);
+                await db.SaveChangesAsync();
+                logger.LogWarning("CRP_RESET_ADMIN: admin sifresi guncellendi (uzunluk {Length}).", resetTo!.Length);
+            }
+        }
+
         if (await db.Brands.AnyAsync())
         {
             return;
