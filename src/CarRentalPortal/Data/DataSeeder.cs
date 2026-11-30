@@ -26,13 +26,12 @@ public static class DataSeeder
             string password;
             if (provided is null)
             {
-                // Sabit demo sifresi YOK: her kurulumda rastgele uretilir ve yalnizca bir kez loglanir.
-                password = GeneratePassword(16);
+                // Demo/sinav kolayligi: varsayilan admin/admin. Uretimde CRP_ADMIN_PASSWORD verin.
+                password = "admin";
                 logger.LogWarning("======================================================");
-                logger.LogWarning(" Yonetici hesabi olusturuldu: admin");
-                logger.LogWarning(" Ilk sifre (bir kez gosterilir): {Password}", password);
-                logger.LogWarning(" Bu sifreyi not alin; tekrar gosterilmez. Kalici sifre icin");
-                logger.LogWarning(" CRP_ADMIN_PASSWORD ortam degiskenini kullanin.");
+                logger.LogWarning(" Varsayilan demo sifresi kullaniliyor: admin / admin");
+                logger.LogWarning(" Gercek kullanimda CRP_ADMIN_PASSWORD ortam degiskeni ile");
+                logger.LogWarning(" guclu bir sifre verin (en az 10 karakter).");
                 logger.LogWarning("======================================================");
             }
             else

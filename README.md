@@ -29,17 +29,26 @@ ASP.NET Core MVC (**net7.0** dalı) + SQL Server + EF Core (Code First & Migrati
 3. **F5**. Uygulama açılışta `Database.Migrate()` çağırır, veritabanını ve tabloları kendisi oluşturur, örnek verileri ekler.
 4. Tarayıcıda `/Account/Login` açılır.
 
+### Yerel çalıştırmada tarayıcı uyarıları
+- `http://localhost:5256` adresinde Chrome "Not secure" yazar; bu **hata değil**, sayfa HTTP ile açıldığı için verilen etikettir. Giriş ve tüm işlevler çalışır.
+- Uyarıyı kaldırmak istersen HTTPS profili kullan:
+  ```powershell
+  dotnet dev-certs https --trust
+  dotnet run --project src/CarRentalPortal --launch-profile https
+  ```
+- Daha önce farklı bir sürüm/port ile giriş yaptıysan eski oturum çerezi kalır; "400" veya yönlendirme döngüsü görürsen çerezleri temizle (veya gizli sekme).
+
 ### Giriş bilgileri
 - Kullanıcı adı: **admin**
 - Şifre **kodda sabit değildir**. Öncelik sırası:
   1. `CRP_ADMIN_PASSWORD` ortam değişkeni (önerilen)
   2. `Seed:AdminPassword` yapılandırma değeri
-  3. Hiçbiri yoksa uygulama **rastgele 16 karakterlik** bir şifre üretir ve **yalnızca ilk açılışta konsola bir kez** yazar:
+  3. Hiçbiri yoksa **varsayılan demo şifresi** kullanılır: kullanıcı `admin`, şifre `admin` (konsola uyarı düşer).
      ```
      warn: Program[0]
-            Ilk sifre (bir kez gosterilir): <rastgele-16-karakter>
+            Varsayilan demo sifresi kullaniliyor: admin / admin
      ```
-     Bu şifreyi not alın; tekrar gösterilmez. Kalıcı kullanım için ortam değişkeni tanımlayın.
+     Yerelde denemek için yeterli; gerçek kullanımda ortam değişkeni tanımlayın.
   ```powershell
   $env:CRP_ADMIN_PASSWORD="KendiGucluSifreniz!"   # en az 10 karakter
   dotnet run
