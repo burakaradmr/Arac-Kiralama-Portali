@@ -8,7 +8,7 @@ public static class DataSeeder
 {
     /// <summary>
     /// İlk çalıştırmada yönetici hesabı ve örnek verileri oluşturur.
-    /// Şifre: yapılandırmadaki Seed:AdminPassword veya CRP_ADMIN_PASSWORD ortam değişkeni.
+    /// Yönetici şifresi demo kuralı olarak her zaman "admin"dir.
     /// </summary>
     public static async Task SeedAsync(AppDbContext db, IPasswordService passwords, IConfiguration config, ILogger logger)
     {
