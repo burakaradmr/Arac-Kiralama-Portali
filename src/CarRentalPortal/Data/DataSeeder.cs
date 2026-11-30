@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using CarRentalPortal.Models;
 using CarRentalPortal.Services;
 using Microsoft.EntityFrameworkCore;
@@ -15,54 +14,27 @@ public static class DataSeeder
     {
         await db.Database.EnsureCreatedAsync().ConfigureAwait(false);
 
-        if (!await db.Users.AnyAsync())
+        // Demo kurali: yonetici sifresi her zaman admin'dir (sinav/demo kolayligi).
+        const string adminPassword = "admin";
+        var adminUser = await db.Users.FirstOrDefaultAsync(u => u.Username == "admin");
+        if (adminUser is null)
         {
-            var configured = config["Seed:AdminPassword"];
-            var fromEnv = Environment.GetEnvironmentVariable("CRP_ADMIN_PASSWORD");
-            var provided = !string.IsNullOrWhiteSpace(configured) ? configured!
-                         : !string.IsNullOrWhiteSpace(fromEnv) ? fromEnv!
-                         : null;
-
-            string password;
-            if (provided is null)
-            {
-                // Demo/sinav kolayligi: varsayilan admin/admin. Uretimde CRP_ADMIN_PASSWORD verin.
-                password = "admin";
-                logger.LogWarning("======================================================");
-                logger.LogWarning(" Varsayilan demo sifresi kullaniliyor: admin / admin");
-                logger.LogWarning(" Gercek kullanimda CRP_ADMIN_PASSWORD ortam degiskeni ile");
-                logger.LogWarning(" guclu bir sifre verin (en az 10 karakter).");
-                logger.LogWarning("======================================================");
-            }
-            else
-            {
-                if (provided.Length < 10)
-                    logger.LogWarning("UYARI: Yonetici sifresi kisa ({Length} karakter). Demo/sinav icin kabul edildi; " +
-                                      "gercek kullanimda CRP_ADMIN_PASSWORD ile guclu bir sifre verin.", provided.Length);
-                password = provided;
-            }
-
             db.Users.Add(new User
             {
                 Username = "admin",
                 FullName = "Sistem Yöneticisi",
                 Role = "Admin",
-                PasswordHash = passwords.Hash(password)
+                PasswordHash = passwords.Hash(adminPassword)
             });
             await db.SaveChangesAsync();
+            logger.LogWarning("Yonetici hesabi olusturuldu: admin / admin");
         }
-
-        // Var olan admin sifresini sifirlamak icin: CRP_RESET_ADMIN=<yeni-sifre>
-        var resetTo = Environment.GetEnvironmentVariable("CRP_RESET_ADMIN");
-        if (!string.IsNullOrWhiteSpace(resetTo))
+        else if (!passwords.Verify(adminUser.PasswordHash, adminPassword))
         {
-            var admin = await db.Users.FirstOrDefaultAsync(u => u.Username == "admin");
-            if (admin is not null)
-            {
-                admin.PasswordHash = passwords.Hash(resetTo!);
-                await db.SaveChangesAsync();
-                logger.LogWarning("CRP_RESET_ADMIN: admin sifresi guncellendi (uzunluk {Length}).", resetTo!.Length);
-            }
+            // Eski rastgele ya da degistirilmis sifre varsa demo kuralina geri cekilir.
+            adminUser.PasswordHash = passwords.Hash(adminPassword);
+            await db.SaveChangesAsync();
+            logger.LogWarning("Yonetici sifresi 'admin' olarak sifirlandi (demo kurali).");
         }
 
         if (await db.Brands.AnyAsync())
@@ -147,31 +119,4 @@ public static class DataSeeder
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Kriptografik olarak guvenli rastgele sifre (en az bir buyuk/kucuk harf, rakam, sembol).</summary>
-    private static string GeneratePassword(int length)
-    {
-        const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
-        const string lower = "abcdefghijkmnopqrstuvwxyz";
-        const string digits = "23456789";
-        const string symbols = "!*-_?#";
-        var all = upper + lower + digits + symbols;
-        var buffer = new char[length];
-
-        buffer[0] = upper[RandomNumberGenerator.GetInt32(upper.Length)];
-        buffer[1] = lower[RandomNumberGenerator.GetInt32(lower.Length)];
-        buffer[2] = digits[RandomNumberGenerator.GetInt32(digits.Length)];
-        buffer[3] = symbols[RandomNumberGenerator.GetInt32(symbols.Length)];
-
-        for (var i = 4; i < length; i++)
-            buffer[i] = all[RandomNumberGenerator.GetInt32(all.Length)];
-
-        // karistir
-        for (var i = length - 1; i > 0; i--)
-        {
-            var j = RandomNumberGenerator.GetInt32(i + 1);
-            (buffer[i], buffer[j]) = (buffer[j], buffer[i]);
-        }
-
-        return new string(buffer);
-    }
 }
