@@ -2,7 +2,7 @@
 
 **Ders:** İnternet Programcılığı I proje ödevi
 
-ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repository Pattern + Cookie Authentication + Bootstrap 5 yönetici paneli. Responsive, AJAX destekli, GitHub'a yüklenebilir.
+ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repository Pattern + Cookie Authentication + Bootstrap 5 yönetici paneli. Responsive ve AJAX destekli.
 
 ---
 
