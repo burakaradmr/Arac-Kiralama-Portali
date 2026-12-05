@@ -2,8 +2,6 @@
 
 **Ders:** İnternet Programcılığı I proje ödevi
 
-**GitHub (private):** https://github.com/burakaradmr/Arac-Kiralama-Portali
-
 ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repository Pattern + Cookie Authentication + Bootstrap 5 yönetici paneli. Responsive, AJAX destekli, GitHub'a yüklenebilir.
 
 ---
