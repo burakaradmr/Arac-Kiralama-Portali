@@ -1,6 +1,6 @@
 # Araç Kiralama Portalı — Yönetici Paneli
 
-**Ders:** İnternet Programcılığı I · **Öğrenci no:** 20251129012 · **Ara sınav:** 30 Kasım 2026, 10.30
+**Ders:** İnternet Programcılığı I proje ödevi
 
 **GitHub (private):** https://github.com/burakaradmr/Arac-Kiralama-Portali
 
