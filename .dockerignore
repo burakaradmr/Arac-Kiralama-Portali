@@ -1,0 +1,6 @@
+.git
+**/bin
+**/obj
+publish
+Dockerfile
+docker-compose.yml
