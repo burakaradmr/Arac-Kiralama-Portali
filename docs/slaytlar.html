@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Araç Kiralama Portalı — Final Sunumu</title>
+<style>
+/* ============ TEMEL ============ */
+:root{
+  --bg:#0B0F1A;
+  --bg2:#0E1424;
+  --panel:#141B2E;
+  --panel2:#1A2338;
+  --line:#26314A;
+  --text:#E8ECF5;
+  --muted:#93A0B8;
+  --faint:#5C6A85;
+  --accent:#F5A524;
+  --accent-soft:rgba(245,165,36,.12);
+  --accent-line:rgba(245,165,36,.45);
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,Menlo,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  overflow:hidden;
+}
+
+/* ============ SAHNE (16:9, JS ile ölçeklenir) ============ */
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{
+  width:1280px;height:720px;
+  position:relative;
+  transform-origin:center center;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(245,165,36,.07), transparent 60%),
+    radial-gradient(700px 500px at -10% 110%, rgba(70,110,220,.08), transparent 60%),
+    linear-gradient(160deg,var(--bg2) 0%,var(--bg) 70%);
+  overflow:hidden;
+  box-shadow:0 30px 90px rgba(0,0,0,.6);
+}
+/* ince ızgara dokusu */
+#stage::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(147,160,184,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(147,160,184,.045) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse at center,black 30%,transparent 85%);
+  -webkit-mask-image:radial-gradient(ellipse at center,black 30%,transparent 85%);
+}
+
+/* ============ SLAYTLAR ============ */
+.slide{
+  position:absolute;inset:0;
+  padding:64px 84px 88px;
+  display:flex;flex-direction:column;
+  opacity:0;visibility:hidden;
+  transform:translateY(26px) scale(.985);
+  transition:opacity .45s ease,transform .45s ease,visibility 0s linear .45s;
+}
+.slide.active{
+  opacity:1;visibility:visible;
+  transform:translateY(0) scale(1);
+  transition:opacity .45s ease,transform .45s ease;
+  z-index:2;
+}
+
+/* başlık düzeni */
+.kicker{
+  font-size:15px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:14px;
+}
+.kicker::before{content:"";width:34px;height:3px;background:var(--accent);border-radius:2px}
+h2{font-size:52px;line-height:1.08;font-weight:800;letter-spacing:-.015em;margin-bottom:34px}
+h2 .dim{color:var(--muted);font-weight:600}
+
+.body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+
+/* ============ BİLEŞENLER ============ */
+.cols{display:grid;gap:28px;min-height:0}
+.cols-2{grid-template-columns:1fr 1fr}
+.card{
+  background:linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:26px 28px;
+}
+.card h3{
+  font-size:16px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:18px;font-weight:700;
+}
+ul.pts{list-style:none}
+ul.pts li{
+  position:relative;padding-left:26px;
+  font-size:21px;line-height:1.42;color:var(--text);
+  margin-bottom:14px;
+}
+ul.pts li:last-child{margin-bottom:0}
+ul.pts li::before{
+  content:"";position:absolute;left:2px;top:.58em;
+  width:9px;height:9px;border-radius:2px;background:var(--accent);
+  transform:rotate(45deg);
+}
+ul.pts li b{color:#fff;font-weight:700}
+ul.pts li .sub{color:var(--muted)}
+code,.mono{font-family:var(--mono)}
+code{
+  background:rgba(245,165,36,.1);
+  border:1px solid rgba(245,165,36,.28);
+  color:var(--accent);
+  padding:1px 8px;border-radius:6px;
+  font-size:.86em;white-space:nowrap;
+}
+
+/* teknoloji çipleri */
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chip{
+  background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);
+  border-radius:10px;padding:16px 20px;
+}
+.chip .t{font-size:21px;font-weight:700;color:#fff;margin-bottom:3px}
+.chip .d{font-size:15.5px;color:var(--muted);line-height:1.35}
+.chip .d code{font-size:13.5px;white-space:normal}
+
+/* mimari kutu düzeni */
+.arch{display:flex;flex-direction:column;gap:0;align-items:stretch}
+.layer{
+  display:flex;align-items:center;gap:18px;
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:12px 20px;
+}
+.layer.hl{border-color:var(--accent-line);background:linear-gradient(90deg,var(--accent-soft),var(--panel) 55%)}
+.layer .ln{
+  font-family:var(--mono);font-size:13px;color:var(--accent);
+  width:26px;flex:none;text-align:center;
+}
+.layer .lt{font-size:19.5px;font-weight:700;color:#fff;flex:none;min-width:190px}
+.layer .ld{font-size:15.5px;color:var(--muted);line-height:1.3}
+.layer .ld code{font-size:13.5px}
+.arrow{
+  align-self:center;color:var(--accent);font-size:17px;line-height:1;
+  padding:4px 0;opacity:.85;
+}
+.arch-note{
+  margin-top:16px;font-size:15.5px;color:var(--muted);
+  border-left:3px solid var(--accent);padding-left:14px;line-height:1.45;
+}
+
+/* tablo rozetleri */
+.tbl-grid{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+.tbl{
+  font-family:var(--mono);font-size:14.5px;
+  background:var(--bg2);border:1px solid var(--line);color:var(--text);
+  padding:6px 12px;border-radius:7px;
+}
+.tbl.id{color:var(--muted);border-style:dashed}
+.eq{
+  font-size:22px;font-weight:700;color:#fff;margin:16px 0 4px;
+}
+.eq .n{color:var(--accent);font-size:30px}
+
+/* formül kutusu */
+.formula{
+  font-family:var(--mono);font-size:26px;text-align:center;
+  background:var(--bg2);border:1px solid var(--accent-line);
+  border-radius:12px;padding:20px 16px;color:#fff;
+  margin:6px 0 22px;letter-spacing:.01em;
+}
+.formula .op{color:var(--accent);font-weight:700;padding:0 6px}
+.formula .cap{
+  display:block;font-family:var(--sans);font-size:14.5px;color:var(--muted);
+  margin-top:10px;letter-spacing:.02em;
+}
+
+/* demo adımları (yatay) */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;align-items:stretch}
+.step{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:20px 16px;position:relative;display:flex;flex-direction:column;gap:10px;
+}
+.step::after{
+  content:"›";position:absolute;right:-13px;top:50%;transform:translateY(-50%);
+  color:var(--accent);font-size:24px;font-weight:700;z-index:3;
+}
+.step:last-child::after{content:""}
+.step .no{
+  font-family:var(--mono);font-size:13px;color:var(--accent);
+  border:1px solid var(--accent-line);border-radius:999px;
+  width:30px;height:30px;display:flex;align-items:center;justify-content:center;flex:none;
+}
+.step .st{font-size:18.5px;font-weight:700;color:#fff;line-height:1.2}
+.step .sd{font-size:14px;color:var(--muted);line-height:1.4}
+.step .sd code{font-size:12.5px;white-space:normal}
+
+/* kapak */
+.cover{justify-content:center;align-items:flex-start;text-align:left}
+.cover .kick-lg{
+  font-size:17px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);
+  font-weight:700;margin-bottom:26px;display:flex;align-items:center;gap:16px;
+}
+.cover .kick-lg::before{content:"";width:44px;height:3px;background:var(--accent)}
+.cover h1{
+  font-size:96px;line-height:1.02;font-weight:800;letter-spacing:-.025em;
+  background:linear-gradient(180deg,#FFFFFF 30%,#B9C4DC);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  margin-bottom:24px;
+}
+.cover .tag{font-size:24px;color:var(--muted);margin-bottom:56px;line-height:1.5}
+.cover .tag .sep{color:var(--accent);padding:0 10px}
+.cover .who{display:flex;gap:18px;align-items:center}
+.cover .who .ph{
+  font-size:20px;color:var(--text);background:var(--panel);
+  border:1px solid var(--line);border-radius:10px;padding:12px 22px;
+}
+.cover .who .ph b{color:var(--accent);font-weight:700}
+.cover-mark{
+  position:absolute;right:84px;bottom:96px;width:190px;height:190px;opacity:.9;
+}
+
+/* teşekkür */
+.thanks h2{font-size:64px}
+.thanks .big{
+  font-size:40px;font-weight:800;color:#fff;margin-bottom:18px;
+}
+.thanks .big span{color:var(--accent)}
+
+/* ============ ALT ŞERİT: ilerleme + sayaç ============ */
+#hud{
+  position:absolute;left:0;right:0;bottom:0;height:56px;z-index:10;
+  display:flex;align-items:center;gap:20px;
+  padding:0 28px;pointer-events:none;
+}
+#counter{
+  font-family:var(--mono);font-size:15px;color:var(--muted);letter-spacing:.08em;
+  flex:none;
+}
+#counter b{color:var(--accent);font-weight:700}
+#hint{font-size:13.5px;color:var(--faint);flex:1;text-align:right;letter-spacing:.04em}
+#hint kbd{
+  font-family:var(--mono);font-size:12px;color:var(--muted);
+  border:1px solid var(--line);border-radius:5px;padding:1px 7px;margin:0 2px;
+  background:var(--panel);
+}
+#track{
+  position:absolute;left:0;bottom:0;height:4px;width:100%;background:rgba(147,160,184,.12);
+}
+#bar{
+  height:100%;width:0;background:linear-gradient(90deg,rgba(245,165,36,.6),var(--accent));
+  transition:width .45s ease;border-radius:0 2px 2px 0;
+  box-shadow:0 0 12px rgba(245,165,36,.55);
+}
+
+/* gezinme okları */
+.navbtn{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:11;
+  width:46px;height:46px;border-radius:50%;
+  background:rgba(20,27,46,.8);border:1px solid var(--line);
+  color:var(--muted);font-size:20px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s ease;user-select:none;
+}
+.navbtn:hover{color:var(--accent);border-color:var(--accent-line);background:var(--panel2)}
+.navbtn[disabled]{opacity:.25;pointer-events:none}
+#prev{left:20px}
+#next{right:20px}
+
+/* ============ YAZDIRMA: slayt başına 1 sayfa ============ */
+@page{size:landscape;margin:0}
+@media print{
+  html,body{overflow:visible;background:#fff;height:auto}
+  #viewport{position:static;display:block}
+  #stage{
+    width:100%;height:auto;transform:none !important;box-shadow:none;
+    background:var(--bg);
+  }
+  .slide{
+    position:relative;inset:auto;
+    width:1280px;height:720px;
+    margin:0 auto;
+    opacity:1 !important;visibility:visible !important;
+    transform:none !important;
+    page-break-after:always;break-after:page;
+  }
+  .slide:last-of-type{page-break-after:auto;break-after:auto}
+  #hud,#prev,#next{display:none !important}
+  .print-page{
+    width:1280px;height:720px;margin:0 auto;
+    page-break-after:always;break-after:page;
+    background:var(--bg);
+  }
+}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+
+    <!-- ═══════════ 01 · KAPAK ═══════════ -->
+    <section class="slide cover active">
+      <div class="kick-lg">İnternet Programcılığı I · Dönem Final Projesi</div>
+      <h1>Araç Kiralama<br>Portalı</h1>
+      <div class="tag">
+        ASP.NET Core MVC <span class="sep">·</span> .NET 8 <span class="sep">·</span> SQL Server
+        <span class="sep">·</span> Identity <span class="sep">·</span> SignalR
+      </div>
+      <div class="who">
+        <div class="ph"><b>[Ad Soyad]</b></div>
+        <div class="ph"><b>[Öğrenci No]</b></div>
+      </div>
+      <svg class="cover-mark" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+        <circle cx="100" cy="100" r="98" stroke="#26314A" stroke-width="2"/>
+        <circle cx="100" cy="100" r="76" stroke="#F5A524" stroke-width="2" stroke-dasharray="6 8" opacity=".7"/>
+        <path d="M45 118 L60 92 Q63 87 69 87 L131 87 Q137 87 140 92 L155 118 L155 128 Q155 132 151 132 L143 132 Q139 132 139 128 L139 124 L61 124 L61 128 Q61 132 57 132 L49 132 Q45 132 45 128 Z" fill="#F5A524" opacity=".9"/>
+        <circle cx="70" cy="132" r="11" fill="#141B2E" stroke="#F5A524" stroke-width="3"/>
+        <circle cx="130" cy="132" r="11" fill="#141B2E" stroke="#F5A524" stroke-width="3"/>
+        <rect x="66" y="95" width="30" height="16" rx="3" fill="#0B0F1A" opacity=".85"/>
+        <rect x="104" y="95" width="30" height="16" rx="3" fill="#0B0F1A" opacity=".85"/>
+      </svg>
+    </section>
+
+    <!-- ═══════════ 02 · PROBLEM VE AMAÇ ═══════════ -->
+    <section class="slide">
+      <div class="kicker">02 · Giriş</div>
+      <h2>Problem ve Amaç</h2>
+      <div class="body">
+        <div class="cols cols-2">
+          <div class="card">
+            <h3>Problem</h3>
+            <ul class="pts">
+              <li>Kiralama kayıtları <b>telefon, e-posta ve çizelgelerde</b> dağınık</li>
+              <li>Aynı araç, aynı tarihte <b>iki müşteriye</b> verilebiliyor — çakışma riski</li>
+              <li>Yönetici; yeni üye ve taleplerden <b>anında haberdar değil</b></li>
+              <li>Fiyat ve uygunluk kontrolü <b>elle</b>, hataya açık</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Amaç</h3>
+            <ul class="pts">
+              <li><b>Tek portal</b>: Bootstrap yönetim paneli + genel (müşteri) arayüzü</li>
+              <li>İş kuralları — çakışma, fiyat, süre — <b>sunucuda garanti</b></li>
+              <li><b>SignalR</b> ile yöneticiye canlı bildirim ve okunmamış sayacı</li>
+              <li>Üyelik ve yetki: <b>ASP.NET Core Identity</b> + Admin/User rolleri</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ 03 · TEKNOLOJİ YIĞINI ═══════════ -->
+    <section class="slide">
+      <div class="kicker">03 · Teknoloji</div>
+      <h2>Teknoloji Yığını</h2>
+      <div class="body">
+        <div class="chips">
+          <div class="chip"><div class="t">ASP.NET Core MVC</div><div class="d">.NET 8 LTS · Controller → ViewModel → View akışı</div></div>
+          <div class="chip"><div class="t">SQL Server</div><div class="d"><code>UseSqlServer</code> · LocalDB / Express / Docker</div></div>
+          <div class="chip"><div class="t">EF Core Code First</div><div class="d">3 migration: <code>InitialCreate</code> · <code>AddAspNetIdentity</code> · <code>CustomerAccountLink</code></div></div>
+          <div class="chip"><div class="t">Repository Pattern</div><div class="d">Hocanın düzeni: <code>GenericRepository&lt;T&gt;</code>, interface yok, kayıt repository içinde</div></div>
+          <div class="chip"><div class="t">AutoMapper</div><div class="d"><code>MapProfile</code> · <code>CreateMap&lt;&gt;().ReverseMap()</code> · Model/ViewModel ayrımı</div></div>
+          <div class="chip"><div class="t">ASP.NET Core Identity</div><div class="d"><code>AppUser : IdentityUser&lt;int&gt;</code> · cookie auth · rol yönetimi</div></div>
+          <div class="chip"><div class="t">SignalR</div><div class="d"><code>NotificationHub</code> · canlı bildirim + okunmamış sayacı</div></div>
+          <div class="chip"><div class="t">Bootstrap</div><div class="d">SB Admin 2 yönetim paneli + özgün <code>public.css</code> müşteri arayüzü</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ 04 · MİMARİ KATMANLAR ═══════════ -->
+    <section class="slide">
+      <div class="kicker">04 · Mimari</div>
+      <h2>Mimari Katmanlar</h2>
+      <div class="body">
+        <div class="arch">
+          <div class="layer"><span class="ln">01</span><span class="lt">Views (Razor)</span><span class="ld">Yönetim: <code>_Layout</code> (SB Admin 2) &nbsp;·&nbsp; Müşteri: <code>_PublicLayout</code> — iki ayrı arayüz</span></div>
+          <div class="arrow">▼</div>
+          <div class="layer"><span class="ln">02</span><span class="lt">Controllers</span><span class="ld"><code>[Authorize(Roles)]</code> · ModelState doğrulama · JSON/AJAX uçları · yönlendirmeler</span></div>
+          <div class="arrow">▼</div>
+          <div class="layer hl"><span class="ln">03</span><span class="lt">Services</span><span class="ld"><code>BookingService</code> — tek kiralanabilirlik kuralı &nbsp;·&nbsp; <code>NotificationPublisher</code> + <code>NotificationFeed</code></span></div>
+          <div class="arrow">▼</div>
+          <div class="layer"><span class="ln">04</span><span class="lt">Repositories</span><span class="ld"><code>GenericRepository&lt;T&gt;</code> ← Vehicle · Rental · Brand · Category · Customer (varlığa özel sorgular)</span></div>
+          <div class="arrow">▼</div>
+          <div class="layer"><span class="ln">05</span><span class="lt">EF Core</span><span class="ld"><code>AppDbContext : IdentityDbContext</code> · Fluent API: indeks, CHECK kısıtı, <code>Restrict</code> FK</span></div>
+          <div class="arrow">▼</div>
+          <div class="layer"><span class="ln">06</span><span class="lt">SQL Server</span><span class="ld">5 iş tablosu + 7 Identity tablosu = 12 tablo</span></div>
+        </div>
+        <div class="arch-note"><b>Yan kesen:</b> AutoMapper entity ↔ ViewModel dönüşümlerinde; controller'lar DbContext'i doğrudan kullanmaz.</div>
+      </div>
+    </section>
+
+    <!-- ═══════════ 05 · VERİTABANI ═══════════ -->
+    <section class="slide">
+      <div class="kicker">05 · Veri</div>
+      <h2>Veritabanı <span class="dim">— 12 tablo, tek şema</span></h2>
+      <div class="body">
+        <div class="cols cols-2">
+          <div class="card">
+            <h3>Tablolar</h3>
+            <div class="eq"><span class="n">5</span> iş tablosu &nbsp;+&nbsp; <span class="n">7</span> Identity &nbsp;=&nbsp; <span class="n">12</span></div>
+            <div class="tbl-grid">
+              <span class="tbl">Brands</span><span class="tbl">Categories</span><span class="tbl">Vehicles</span>
+              <span class="tbl">Customers</span><span class="tbl">Rentals</span>
+            </div>
+            <div class="tbl-grid" style="margin-top:10px">
+              <span class="tbl id">AspNetUsers</span><span class="tbl id">AspNetRoles</span><span class="tbl id">AspNetUserRoles</span>
+              <span class="tbl id">AspNetUserClaims</span><span class="tbl id">AspNetUserLogins</span><span class="tbl id">AspNetRoleClaims</span>
+              <span class="tbl id">AspNetUserTokens</span>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Öne çıkan kısıtlar</h3>
+            <ul class="pts" style="font-size:19px">
+              <li><code>CK_Rentals_Dates</code>: EndDate &gt; StartDate · <code>CK_Rentals_Total</code>: ≥ 0</li>
+              <li>Unique indeks: <b>Plate</b>, marka ve kategori adı</li>
+              <li>Bileşik indeks <code>(VehicleId, StartDate, EndDate)</code> — çakışma sorgusu hızlı</li>
+              <li>Tüm FK'lar <code>DeleteBehavior.Restrict</code>; <code>Customers.AppUserId</code> → üyelik hesabı bağı</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ 06 · IDENTITY VE ROLLER ═══════════ -->
+    <section class="slide">
+      <div class="kicker">06 · Üyelik</div>
+      <h2>Identity ve Rol Yönetimi</h2>
+      <div class="body">
+        <ul class="pts" style="font-size:22px">
+          <li>İki rol: <b>Admin</b> · <b>User</b> — tüm yönetim controller'ları <code>[Authorize(Roles = "Admin")]</code>; <code>User</code> rolü <code>/Vehicles</code>, <code>/Users</code>, <code>/Dashboard</code>'a giremez</li>
+          <li><b>/Users</b> (yalnız Admin): rol ver/al (Admin ↔ User), hesabı etkin/devre dışı bırak — ana <code>admin</code> hesabı korunur</li>
+          <li><b>Lockout:</b> 10 başarısız deneme → 5 dakika hesap kilidi; giriş/kayıt POST'una IP başına 5/dk hız sınırı (HTTP 429)</li>
+          <li><b>SecurityStamp:</b> rol/etkinlik değişince damga yenilenir; doğrulama aralığı <b>1 dk</b> → açık oturumlara en geç 1 dakikada yansır</li>
+          <li><b>Şifreler:</b> Identity <code>PasswordHasher</code> — PBKDF2-HMAC-SHA512, 100k iterasyon + rastgele tuz; düz metin yok</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══════════ 07 · GENEL ARAYÜZ ═══════════ -->
+    <section class="slide">
+      <div class="kicker">07 · Müşteri Tarafı</div>
+      <h2>Genel Arayüz <span class="dim">— vitrin, detay, AJAX</span></h2>
+      <div class="body">
+        <ul class="pts" style="font-size:21.5px">
+          <li><code>/</code> — koyu lacivert hero + tarih arama kartı, öne çıkan müsait araçlar, 3 adım anlatımı; ziyaretçiye açık</li>
+          <li><code>/Catalog</code> — marka, kategori, metin ve <b>tarih aralığı</b> filtresi; kartlarda müsait/dolu rozeti, müsaitler önce</li>
+          <li><code>/Catalog/Details/{id}</code> — iki sütun: görsel + özellikler | günlük fiyat + tarih seçici</li>
+          <li>Tarih seçilince <b>AJAX</b>: <code>GET /Catalog/CheckAvailability</code> → müsaitlik + toplam tutar JSON; doluysa buton devre dışı — sayfa yenilenmez</li>
+          <li><code>/Reservations</code> — kullanıcı yalnız <b>kendi</b> kaydını görür; <code>Rezerve</code> olanları iptal edebilir</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══════════ 08 · KİRALAMA AKIŞI VE ÇAKIŞMA ═══════════ -->
+    <section class="slide">
+      <div class="kicker">08 · İş Kuralı</div>
+      <h2>Kiralama Akışı ve Çakışma Kuralı</h2>
+      <div class="body">
+        <div class="formula">
+          StartA <span class="op">&lt;</span> EndB <span class="op">&amp;&amp;</span> StartB <span class="op">&lt;</span> EndA
+          <span class="cap">Etkin kayıtlar (Reserved / Active) arasında bu koşul varsa araç doludur — iptal/tamamlanmış hariç</span>
+        </div>
+        <ul class="pts" style="font-size:21px">
+          <li>Kural <b>tek yerde</b>: <code>BookingService.CheckAsync</code> — geçmiş tarih, tarih sırası, bakımdaki araç, süre <b>≤ 365 gün</b>, çakışma</li>
+          <li>Aynı servisi çağırır: admin AJAX'ı · admin POST'u · vitrin AJAX'ı · müşteri talebi; DB'de ayrıca <code>CK_Rentals_Dates</code></li>
+          <li>Tutar <b>her zaman sunucuda</b> hesaplanır: gün × günlük fiyat — formdan gelen tutar kabul edilmez; istemci atlatılsa bile kayıt engellenir</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══════════ 09 · SIGNALR ═══════════ -->
+    <section class="slide">
+      <div class="kicker">09 · Gerçek Zamanlı</div>
+      <h2>SignalR Canlı Bildirim</h2>
+      <div class="body">
+        <ul class="pts" style="font-size:21.5px">
+          <li>Hub: <code>/notificationHub</code> — <code>[Authorize(Roles = "Admin")]</code>; <code>User</code> ve anonim bağlantı <b>negotiate aşamasında reddedilir</b></li>
+          <li>Bağlanan yönetici <b><code>admins</code> grubuna</b> eklenir; <code>init</code> ile son 25 bildirim + okunmamış sayısı gelir (<code>NotificationFeed</code>, singleton)</li>
+          <li><b>Olaylar:</b> yeni üye kaydı · yeni kiralama talebi · müşteri iptali · admin oluşturma/iptal · araç durumu değişimi</li>
+          <li>İstemci: topbar'da <b>çan + okunmamış rozeti + toast</b>; "Tümünü okundu say" tüm açık admin sekmelerini sıfırlar</li>
+          <li>Her şey <b>sayfa yenilenmeden</b>, gerçek zamanlı; yerel <code>signalr.min.js</code> (v8.0.7)</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══════════ 10 · GÜVENLİK VE TESTLER ═══════════ -->
+    <section class="slide">
+      <div class="kicker">10 · Güvence</div>
+      <h2>Güvenlik ve Testler</h2>
+      <div class="body">
+        <div class="cols cols-2">
+          <div class="card">
+            <h3>Güvenlik</h3>
+            <ul class="pts" style="font-size:18.5px">
+              <li><b>CSRF:</b> tüm POST'larda <code>[ValidateAntiForgeryToken]</code>; AJAX'ta token başlığı</li>
+              <li><b>XSS:</b> Razor otomatik encode; bildirim listesi DOM API + <code>textContent</code></li>
+              <li><b>Hız sınırı:</b> IP başına 5/dk → HTTP 429 · <b>lockout</b> 10 deneme/5 dk</li>
+              <li><b>/Database:</b> allowlist + salt okunur; <code>PasswordHash</code>, <code>SecurityStamp</code> vb. maskelenir</li>
+              <li><code>returnUrl</code> yalnız yerel adres (<code>Url.IsLocalUrl</code>)</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Testler</h3>
+            <ul class="pts" style="font-size:18.5px">
+              <li><code>dotnet build</code> Debug + Release: <b>0 hata, 0 uyarı</b></li>
+              <li><code>scripts/verify-http.py</code>: <b>17/17 PASS</b> (InMemory) — vitrin, kayıt, rol engeli, çakışma reddi, iptal</li>
+              <li><b>Playwright (Chromium):</b> SignalR çanı 10→11 + toast; vitrin→detay→talep→rezervasyonlarım akışı; konsol hatası yok</li>
+              <li>SQL Server: <code>verify-sqlserver.ps1</code> + test planı hazır (Windows'ta uygulanacak)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ 11 · DEMO REÇETESİ ═══════════ -->
+    <section class="slide">
+      <div class="kicker">11 · Canlı Akış</div>
+      <h2>Demo Reçetesi <span class="dim">— 5 adım</span></h2>
+      <div class="body">
+        <div class="steps">
+          <div class="step">
+            <div class="no">1</div>
+            <div class="st">Vitrin</div>
+            <div class="sd"><code>/Catalog</code> açılır; tarih aralığı filtresiyle müsait/dolu rozetleri gösterilir</div>
+          </div>
+          <div class="step">
+            <div class="no">2</div>
+            <div class="st">Detay + AJAX</div>
+            <div class="sd">Araç seçilir, tarih girilir → sayfa yenilenmeden müsaitlik + toplam tutar gelir</div>
+          </div>
+          <div class="step">
+            <div class="no">3</div>
+            <div class="st">Talep</div>
+            <div class="sd">"Kiralamak İstiyorum" → telefon/ehliyet → kayıt <code>Reserved</code> durumuna düşer</div>
+          </div>
+          <div class="step">
+            <div class="no">4</div>
+            <div class="st">Admin paneli</div>
+            <div class="sd">Çan bildirimi (SignalR) anında düşer; <code>/Rentals</code> listesinde kayıt görülür, düzenlenir</div>
+          </div>
+          <div class="step">
+            <div class="no">5</div>
+            <div class="st">Çakışma</div>
+            <div class="sd">Aynı araç + aynı tarih ikinci talepte → "araç bu tarih aralığında dolu" reddi</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════ 12 · SONUÇ ═══════════ -->
+    <section class="slide thanks">
+      <div class="kicker">12 · Kapanış</div>
+      <h2>Sonuç</h2>
+      <div class="body">
+        <ul class="pts" style="font-size:22px;margin-bottom:44px">
+          <li>Ara sınav (<b>19 madde</b>) ve final (<b>7 madde</b>) şartnamesinin tamamı karşılandı — eşleme <code>docs/KONTROL-LISTESI.md</code>'de</li>
+          <li><b>0 hata / 0 uyarı</b> derleme; InMemory modda uçtan uca doğrulandı: <b>17/17 HTTP</b> + Playwright</li>
+          <li>Bilinen sınırlar bilinçli tercih: bellek içi bildirim feed'i, URL ile görsel, demo şifresi — hepsi belgeli</li>
+        </ul>
+        <div class="big">Teşekkür ederim<span>.</span> <span>Sorular?</span></div>
+      </div>
+    </section>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div id="counter"><b>01</b> / 12</div>
+      <div id="hint"><kbd>←</kbd><kbd>→</kbd> veya <kbd>Boşluk</kbd> ile ilerleyin · <kbd>Home</kbd>/<kbd>End</kbd></div>
+      <div id="track"><div id="bar"></div></div>
+    </div>
+    <button class="navbtn" id="prev" aria-label="Önceki slayt">‹</button>
+    <button class="navbtn" id="next" aria-label="Sonraki slayt">›</button>
+
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var n = slides.length;
+  var cur = 0;
+  var bar = document.getElementById("bar");
+  var counter = document.getElementById("counter");
+  var prevBtn = document.getElementById("prev");
+  var nextBtn = document.getElementById("next");
+
+  function pad(x){ return (x < 10 ? "0" : "") + x; }
+
+  function show(i){
+    if(i < 0) i = 0;
+    if(i > n - 1) i = n - 1;
+    slides[cur].classList.remove("active");
+    cur = i;
+    slides[cur].classList.add("active");
+    bar.style.width = (((cur + 1) / n) * 100) + "%";
+    counter.innerHTML = "<b>" + pad(cur + 1) + "</b> / " + pad(n);
+    prevBtn.disabled = (cur === 0);
+    nextBtn.disabled = (cur === n - 1);
+    if(history.replaceState) history.replaceState(null, "", "#" + (cur + 1));
+  }
+
+  function next(){ show(cur + 1); }
+  function prev(){ show(cur - 1); }
+
+  document.addEventListener("keydown", function(e){
+    switch(e.key){
+      case "ArrowRight": case "ArrowDown": case " ": case "Spacebar":
+      case "PageDown": case "Enter":
+        e.preventDefault(); next(); break;
+      case "ArrowLeft": case "ArrowUp": case "PageUp": case "Backspace":
+        e.preventDefault(); prev(); break;
+      case "Home":
+        e.preventDefault(); show(0); break;
+      case "End":
+        e.preventDefault(); show(n - 1); break;
+    }
+  });
+
+  prevBtn.addEventListener("click", prev);
+  nextBtn.addEventListener("click", next);
+
+  /* dokunma: sola/sağa kaydırma */
+  var tx = null;
+  document.addEventListener("touchstart", function(e){ tx = e.changedTouches[0].clientX; }, {passive:true});
+  document.addEventListener("touchend", function(e){
+    if(tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx;
+    if(Math.abs(dx) > 50){ dx < 0 ? next() : prev(); }
+    tx = null;
+  }, {passive:true});
+
+  /* 16:9 sahneyi ekrana sığdıracak ölçekleme */
+  var stage = document.getElementById("stage");
+  function fit(){
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = "scale(" + s + ")";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  /* #N ile açılış */
+  var h = parseInt((location.hash || "").replace("#",""), 10);
+  if(!isNaN(h) && h >= 1 && h <= n){ show(h - 1); } else { show(0); }
+})();
+</script>
+</body>
+</html>
