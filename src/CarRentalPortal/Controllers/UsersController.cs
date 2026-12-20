@@ -79,6 +79,8 @@ public class UsersController : Controller
             TempData["Message"] = $"{user.UserName} kullanıcısına '{role}' rolü verildi.";
         }
 
+        // Rol değişikliği mevcut oturum çerezinde 1 dakika içinde geçerli olsun (SecurityStampValidator).
+        await _users.UpdateSecurityStampAsync(user);
         return RedirectToAction(nameof(Index));
     }
 
@@ -97,6 +99,8 @@ public class UsersController : Controller
 
         user.IsActive = !user.IsActive;
         await _users.UpdateAsync(user);
+        // Devre dışı bırakılan kullanıcının açık oturumu en geç 1 dakikada düşer.
+        await _users.UpdateSecurityStampAsync(user);
         TempData["Message"] = $"{user.UserName} hesabı {(user.IsActive ? "etkinleştirildi" : "devre dışı bırakıldı")}.";
         return RedirectToAction(nameof(Index));
     }

@@ -72,11 +72,7 @@ public class RentalsController : Controller
         rental.TotalPrice = days * vehicle.DailyPrice;
 
         await _rentals.AddAsync(rental);
-
-        if (vm.Status == RentalStatus.Active || vm.StartDate.Date <= DateTime.Today && vm.Status != RentalStatus.Cancelled)
-            vehicle.Status = VehicleStatus.Rented;
-
-        await _vehicles.UpdateAsync(vehicle);
+        await SyncVehicleStatusAsync(rental, oldVehicleId: 0);
 
         await _notify.PublishAsync("Yeni kiralama",
             $"{rental.StartDate:dd.MM.yyyy}–{rental.EndDate:dd.MM.yyyy} · {rental.TotalPrice:C2} · #{rental.Id}",
@@ -108,14 +104,18 @@ public class RentalsController : Controller
             return View(await BuildFormAsync(vm));
 
         var vehicle = await _vehicles.GetByIdAsync(vm.VehicleId);
+        if (vehicle is null) return NotFound();
+
         var days = Math.Max(1, (vm.EndDate.Date - vm.StartDate.Date).Days);
+        var oldVehicleId = r.VehicleId;
 
         _mapper.Map(vm, r);
         r.StartDate = vm.StartDate.Date;
         r.EndDate = vm.EndDate.Date;
-        r.TotalPrice = days * (vehicle?.DailyPrice ?? 0);
+        r.TotalPrice = days * vehicle.DailyPrice;
 
         await _rentals.UpdateAsync(r);
+        await SyncVehicleStatusAsync(r, oldVehicleId);
         TempData["Success"] = "Kiralama güncellendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -127,17 +127,13 @@ public class RentalsController : Controller
         var r = await _rentals.GetByIdAsync(id);
         if (r is null) return NotFound();
 
+        var oldVehicleId = r.VehicleId;
         r.Status = RentalStatus.Cancelled;
         await _rentals.UpdateAsync(r);
+        await SyncVehicleStatusAsync(r, oldVehicleId);
 
-        var v = await _vehicles.GetByIdAsync(r.VehicleId);
-        if (v is not null && v.Status == VehicleStatus.Rented)
-        {
-            v.Status = VehicleStatus.Available;
-            await _vehicles.UpdateAsync(v);
-        }
         await _notify.PublishAsync("Kiralama iptal edildi", $"#{r.Id} numaralı kiralama iptal edildi.", "/Rentals", "warning");
-        TempData["Success"] = "Kiralama iptal edildi, araç müsait duruma alındı.";
+        TempData["Success"] = "Kiralama iptal edildi.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -148,7 +144,9 @@ public class RentalsController : Controller
         var r = await _rentals.GetByIdAsync(id);
         if (r is null) return NotFound();
 
+        var oldVehicleId = r.VehicleId;
         await _rentals.DeleteAsync(id);
+        await RefreshVehicleAvailabilityAsync(oldVehicleId);
         TempData["Success"] = "Kiralama silindi.";
         return RedirectToAction(nameof(Index));
     }
@@ -169,6 +167,9 @@ public class RentalsController : Controller
 
     private async Task ValidateRentalAsync(RentalFormViewModel vm, int? excludeId)
     {
+        if (await _customers.GetByIdAsync(vm.CustomerId) is null)
+            ModelState.AddModelError(nameof(vm.CustomerId), "Müşteri bulunamadı.");
+
         var check = await _booking.CheckAsync(vm.VehicleId, vm.StartDate, vm.EndDate, excludeId);
         if (check.Ok) return;
 
@@ -176,6 +177,44 @@ public class RentalsController : Controller
             ModelState.AddModelError(check.Field, check.Message);
         else
             ModelState.AddModelError(string.Empty, check.Message);
+    }
+
+    /// <summary>
+    /// Kiralama eklendiğinde/düzenlendiğinde/iptal edildiğinde aracın "Kirada/Müsait" durumunu
+    /// etkin kiralamalara göre günceller (bakımdaki araca dokunmaz).
+    /// </summary>
+    private async Task SyncVehicleStatusAsync(Rental rental, int oldVehicleId)
+    {
+        if (oldVehicleId > 0 && oldVehicleId != rental.VehicleId)
+            await RefreshVehicleAvailabilityAsync(oldVehicleId);
+
+        if (rental.Status == RentalStatus.Active)
+        {
+            var vehicle = await _vehicles.GetByIdAsync(rental.VehicleId);
+            if (vehicle is not null && vehicle.Status != VehicleStatus.Maintenance && vehicle.Status != VehicleStatus.Rented)
+            {
+                vehicle.Status = VehicleStatus.Rented;
+                await _vehicles.UpdateAsync(vehicle);
+            }
+            return;
+        }
+
+        await RefreshVehicleAvailabilityAsync(rental.VehicleId);
+    }
+
+    /// <summary>Bugün/yarın aralığında başka etkin kiralama yoksa aracı "Müsait" yapar.</summary>
+    private async Task RefreshVehicleAvailabilityAsync(int vehicleId)
+    {
+        var vehicle = await _vehicles.GetByIdAsync(vehicleId);
+        if (vehicle is null || vehicle.Status == VehicleStatus.Maintenance) return;
+
+        var free = await _rentals.IsVehicleAvailableAsync(vehicleId, DateTime.Today, DateTime.Today.AddDays(1));
+        var desired = free ? VehicleStatus.Available : VehicleStatus.Rented;
+        if (vehicle.Status != desired)
+        {
+            vehicle.Status = desired;
+            await _vehicles.UpdateAsync(vehicle);
+        }
     }
 
     private async Task<RentalFormViewModel> BuildFormAsync(RentalFormViewModel vm)

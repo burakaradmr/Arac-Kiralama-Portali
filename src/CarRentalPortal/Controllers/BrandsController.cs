@@ -4,6 +4,7 @@ using CarRentalPortal.Repositories;
 using CarRentalPortal.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CarRentalPortal.Controllers;
 
@@ -33,8 +34,13 @@ public class BrandsController : Controller
         if (!ModelState.IsValid) return View(vm);
         vm.Name = vm.Name.Trim();
         vm.Country = vm.Country?.Trim();
+        var nameKey = vm.Name.ToLower();
+        if (_brands.Where(b => b.Name.ToLower() == nameKey).Any())
+            ModelState.AddModelError(nameof(vm.Name), "Bu marka zaten kayıtlı.");
+        if (!ModelState.IsValid) return View(vm);
         var brand = _mapper.Map<Brand>(vm);
-        await _brands.AddAsync(brand);
+        try { await _brands.AddAsync(brand); }
+        catch (DbUpdateException) { ModelState.AddModelError(nameof(vm.Name), "Bu marka zaten kayıtlı."); return View(vm); }
         TempData["Success"] = "Marka eklendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -57,8 +63,13 @@ public class BrandsController : Controller
 
         vm.Name = vm.Name.Trim();
         vm.Country = vm.Country?.Trim();
+        var nameKey = vm.Name.ToLower();
+        if (_brands.Where(x => x.Name.ToLower() == nameKey && x.Id != vm.Id).Any())
+            ModelState.AddModelError(nameof(vm.Name), "Bu marka zaten kayıtlı.");
+        if (!ModelState.IsValid) return View(vm);
         _mapper.Map(vm, b);
-        await _brands.UpdateAsync(b);
+        try { await _brands.UpdateAsync(b); }
+        catch (DbUpdateException) { ModelState.AddModelError(nameof(vm.Name), "Bu marka zaten kayıtlı."); return View(vm); }
         TempData["Success"] = "Marka güncellendi.";
         return RedirectToAction(nameof(Index));
     }

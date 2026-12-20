@@ -117,11 +117,22 @@ GROUP BY t.name";
                 cmd.CommandText = $"SELECT TOP {MaxRows} * FROM [{realName.Replace("]", "]]")}]";
                 await using var r = await cmd.ExecuteReaderAsync();
                 for (var i = 0; i < r.FieldCount; i++) vm.Columns.Add(r.GetName(i));
+
+                // Identity'ye ait sır/otorizasyon kolonları gezginde maskelenir (hash, stamp, token).
+                var mask = new bool[r.FieldCount];
+                for (var i = 0; i < r.FieldCount; i++)
+                {
+                    var col = r.GetName(i);
+                    mask[i] = col is "PasswordHash" or "SecurityStamp" or "ConcurrencyStamp" or "AuthenticatorKey"
+                              || (realName == "AspNetUserTokens" && col == "Value");
+                }
+
                 while (await r.ReadAsync())
                 {
                     var row = new List<string>(r.FieldCount);
                     for (var i = 0; i < r.FieldCount; i++)
                     {
+                        if (mask[i]) { row.Add("•••"); continue; }
                         var value = r.IsDBNull(i) ? "NULL" : Convert.ToString(r.GetValue(i)) ?? "";
                         if (value.Length > MaxCellLength) value = value.Substring(0, MaxCellLength) + "…";
                         row.Add(value);

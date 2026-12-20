@@ -25,21 +25,27 @@
       list.innerHTML = '<p class="text-gray-500 small mb-0 px-1">Henüz bildirim yok.</p>';
       return;
     }
-    list.innerHTML = items.map(function (n) {
+    // DOM API ile kur: title/message textContent (XSS yok), href yalnız uygulama içi göreli yol.
+    list.innerHTML = '';
+    items.forEach(function (n) {
       var icon = n.kind === 'request' ? 'fa-calendar-plus text-primary'
         : n.kind === 'user' ? 'fa-user-plus text-success'
         : n.kind === 'vehicle' ? 'fa-car text-warning'
         : 'fa-info-circle text-info';
-      var inner = '<div class="d-flex align-items-start">' +
-        '<i class="fas ' + icon + ' fa-fw mr-2 mt-1"></i>' +
-        '<div class="flex-grow-1">' +
-        '<div class="small font-weight-bold text-gray-800">' + esc(n.title) + '</div>' +
-        '<div class="small text-gray-600">' + esc(n.message) + '</div>' +
-        '<div class="text-muted" style="font-size:.7rem">' + esc(n.atText || '') + '</div>' +
-        '</div></div>';
-      var href = n.url ? esc(n.url) : '#';
-      return '<a class="dropdown-item py-2 px-2 border-bottom" href="' + href + '">' + inner + '</a>';
-    }).join('');
+
+      var a = document.createElement('a');
+      a.className = 'dropdown-item py-2 px-2 border-bottom';
+      a.href = (typeof n.url === 'string' && n.url.charAt(0) === '/' && n.url.charAt(1) !== '/') ? n.url : '#';
+
+      var row = document.createElement('div'); row.className = 'd-flex align-items-start';
+      var ic = document.createElement('i'); ic.className = 'fas ' + icon + ' fa-fw mr-2 mt-1';
+      var box = document.createElement('div'); box.className = 'flex-grow-1';
+      var t = document.createElement('div'); t.className = 'small font-weight-bold text-gray-800'; t.textContent = n.title || '';
+      var m = document.createElement('div'); m.className = 'small text-gray-600'; m.textContent = n.message || '';
+      var at = document.createElement('div'); at.className = 'text-muted'; at.style.fontSize = '.7rem'; at.textContent = n.atText || '';
+
+      box.append(t, m, at); row.append(ic, box); a.append(row); list.append(a);
+    });
   }
 
   function toast(n) {

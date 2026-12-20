@@ -16,16 +16,16 @@ public static class DataSeeder
     /// </summary>
     public static async Task SeedAsync(AppDbContext db, UserManager<AppUser> users, RoleManager<IdentityRole<int>> roles, IConfiguration config, ILogger logger)
     {
-        await db.Database.EnsureCreatedAsync().ConfigureAwait(false);
-
         foreach (var roleName in new[] { AdminRole, UserRole })
         {
             if (!await roles.RoleExistsAsync(roleName))
                 await roles.CreateAsync(new IdentityRole<int> { Name = roleName });
         }
 
-        // Demo kurali: yonetici sifresi her zaman admin'dir (sinav/demo kolayligi).
-        const string adminPassword = "admin";
+        // Yonetici sifresi: Seed:AdminPassword (ortam degiskeni: Seed__AdminPassword) verilmisse o,
+        // verilmemisse demo kolayligi icin "admin" kullanilir.
+        var adminPassword = config["Seed:AdminPassword"];
+        if (string.IsNullOrWhiteSpace(adminPassword)) adminPassword = "admin";
         var adminUser = await users.FindByNameAsync(AdminUsername);
         if (adminUser is null)
         {
@@ -41,7 +41,7 @@ public static class DataSeeder
             if (!createResult.Succeeded)
                 throw new InvalidOperationException("Yonetici hesabi olusturulamadi: " +
                     string.Join("; ", createResult.Errors.Select(e => e.Description)));
-            logger.LogWarning("Yonetici hesabi olusturuldu: admin / admin");
+            logger.LogWarning("Yonetici hesabi olusturuldu: {User}", AdminUsername);
         }
         else if (!await users.CheckPasswordAsync(adminUser, adminPassword))
         {
@@ -51,12 +51,17 @@ public static class DataSeeder
             if (!resetResult.Succeeded)
                 throw new InvalidOperationException("Yonetici sifresi sifirlanamadi: " +
                     string.Join("; ", resetResult.Errors.Select(e => e.Description)));
-            logger.LogWarning("Yonetici sifresi 'admin' olarak sifirlandi (demo kurali).");
+            logger.LogWarning("Yonetici sifresi yapilandirilan/varsayilan demo sifresine sifirlandi.");
         }
 
         if (!await users.IsInRoleAsync(adminUser, AdminRole))
             await users.AddToRoleAsync(adminUser, AdminRole);
 
+        // Seed yarım kalmasın: relational sağlayıcıda tüm örnek veri tek transaction'da yazılır
+        // (InMemory transaction desteklemez; orada doğrudan yazılır).
+        var transaction = db.Database.IsRelational() ? await db.Database.BeginTransactionAsync() : null;
+        try
+        {
         if (await db.Brands.AnyAsync())
         {
             return;
@@ -137,6 +142,18 @@ public static class DataSeeder
 
         vehicles[2].Status = VehicleStatus.Rented;
         await db.SaveChangesAsync();
+
+            if (transaction is not null) await transaction.CommitAsync();
+        }
+        catch
+        {
+            if (transaction is not null) await transaction.RollbackAsync();
+            throw;
+        }
+        finally
+        {
+            if (transaction is not null) await transaction.DisposeAsync();
+        }
     }
 
 }

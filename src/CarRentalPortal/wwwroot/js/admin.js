@@ -1,4 +1,4 @@
-// bbr Arac Kiralama - panel yardimcilari (AJAX + dogrulama)
+// Arac Kiralama - panel yardimcilari (AJAX + dogrulama)
 (function () {
   function token() {
     var el = document.querySelector('input[name="__RequestVerificationToken"]');
@@ -14,7 +14,13 @@
         headers: { 'RequestVerificationToken': token(), 'X-Requested-With': 'XMLHttpRequest' }
       });
       const data = await res.json();
-      if (!data.ok) { alert(data.message || 'Islem basarisiz'); el.disabled = false; return; }
+      if (!data.ok) {
+        // Sunucu reddettiyse (or. kirada olan arac) anahtarın görünümünü eski haline döndür.
+        el.checked = !el.checked;
+        alert(data.message || 'Islem basarisiz');
+        el.disabled = false;
+        return;
+      }
       const cell = document.getElementById('status-' + id);
       if (cell) {
         cell.textContent = data.statusText;
@@ -23,6 +29,7 @@
       const sw = document.getElementById('switch-' + id);
       if (sw) sw.checked = data.status === 0;
     } catch (e) {
+      el.checked = !el.checked;
       alert('Sunucuya ulasilamadi: ' + e.message);
     } finally {
       el.disabled = false;

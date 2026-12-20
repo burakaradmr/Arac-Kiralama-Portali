@@ -48,7 +48,12 @@ public class AccountController : Controller
             return View(model);
         }
 
-        var result = await _signIn.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: false);
+        var result = await _signIn.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
+        if (result.IsLockedOut)
+        {
+            ModelState.AddModelError(string.Empty, "Çok fazla hatalı deneme. Hesabınız birkaç dakika kilitlendi.");
+            return View(model);
+        }
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "Kullanıcı adı veya şifre hatalı.");

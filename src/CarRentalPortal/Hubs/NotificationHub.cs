@@ -28,6 +28,7 @@ public class NotificationHub : Hub
     public async Task MarkAllRead()
     {
         _feed.MarkAllRead();
-        await Clients.Caller.SendAsync("read");
+        // Aynı anda açık diğer yönetici sekmelerinin rozeti de sıfırlansın.
+        await Clients.Group(AdminGroup).SendAsync("read");
     }
 }

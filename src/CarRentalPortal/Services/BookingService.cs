@@ -38,6 +38,9 @@ public class BookingService
             return new BookingCheck(false, "Geçmiş tarih seçilemez.", 0, 0m, "StartDate");
 
         var days = (e - s).Days;
+        if (days > 365)
+            return new BookingCheck(false, "Kiralama süresi en fazla 365 gün olabilir.", days, 0m, "EndDate");
+
         if (vehicle.Status == VehicleStatus.Maintenance)
             return new BookingCheck(false, "Araç bakımda olduğu için kiralanamaz.", days, 0m, "VehicleId");
 

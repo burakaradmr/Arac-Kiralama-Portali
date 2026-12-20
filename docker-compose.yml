@@ -7,6 +7,9 @@ services:
     environment:
       UseInMemory: "true"
       TZ: Europe/Istanbul
+      DataProtection__KeysPath: /app/keys
+    volumes:
+      - dpkeys:/app/keys
     ports:
       - "127.0.0.1:5400:5400"
     healthcheck:
@@ -15,3 +18,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+
+
+volumes:
+  dpkeys:

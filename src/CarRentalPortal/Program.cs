@@ -5,6 +5,7 @@ using CarRentalPortal.Repositories;
 using CarRentalPortal.Services;
 using System.Globalization;
 using System.Reflection;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
@@ -39,6 +40,9 @@ builder.Services.AddScoped<NotificationPublisher>();
 builder.Services.AddIdentity<AppUser, IdentityRole<int>>(options =>
     {
         // Demo kuralı: admin/admin girişi çalışsın; şifre kuralları gevşek tutulur
+        options.Lockout.AllowedForNewUsers = true;
+        options.Lockout.MaxFailedAccessAttempts = 10;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
         options.Password.RequiredLength = 5;
         options.Password.RequireDigit = false;
         options.Password.RequireUppercase = false;
@@ -48,6 +52,10 @@ builder.Services.AddIdentity<AppUser, IdentityRole<int>>(options =>
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
+
+// Rol / hesap durumu değişikliği açık oturumlara en geç 1 dakikada yansısın
+builder.Services.Configure<SecurityStampValidatorOptions>(options =>
+    options.ValidationInterval = TimeSpan.FromMinutes(1));
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -85,6 +93,17 @@ builder.Services.AddRateLimiter(options =>
         }));
 });
 
+// DataProtection anahtarları: container/Coolify gibi kalıcı olmayan ortamlarda diskte tutulur
+// (ortam değişkeni DataProtection__KeysPath). Anahtarlar kaybolursa oturum çerezleri ve
+// antiforgery token'ları her restart'ta geçersiz olur.
+builder.Services.AddDataProtection().SetApplicationName("CarRentalPortal");
+var dataProtectionKeys = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(dataProtectionKeys))
+{
+    Directory.CreateDirectory(dataProtectionKeys);
+    builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeys));
+}
+
 builder.Services.AddControllersWithViews();
 // SignalR: yönetici paneline canlı bildirim (yeni üye / kiralama talebi / araç durumu)
 builder.Services.AddSignalR();
@@ -101,8 +120,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-if (!app.Environment.IsEnvironment("Testing"))
+if (!app.Environment.IsDevelopment())
 {
+    // HTTPS sertleştirmesi; tünel/proxy X-Forwarded-Proto=https gönderdiğinde HTTP istekler yükseltilir.
     app.UseHttpsRedirection();
 }
 
@@ -138,8 +158,14 @@ using (var scope = app.Services.CreateScope())
 
     try
     {
-        if (!useInMemory)
+        if (useInMemory)
         {
+            // InMemory'de migration yok; sema dogrudan olusturulur.
+            await db.Database.EnsureCreatedAsync();
+        }
+        else
+        {
+            // SQL Server'da tek yol: migration (EnsureCreated migration gecmisini bozar).
             await db.Database.MigrateAsync();
         }
         await DataSeeder.SeedAsync(db, userManager, roleManager, builder.Configuration, logger);

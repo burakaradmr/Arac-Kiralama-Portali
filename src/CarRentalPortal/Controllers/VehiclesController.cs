@@ -15,19 +15,17 @@ public class VehiclesController : Controller
     private readonly BrandRepository _brands;
     private readonly CategoryRepository _categories;
     private readonly RentalRepository _rentals;
-    private readonly BookingService _booking;
     private readonly NotificationPublisher _notify;
     private readonly IMapper _mapper;
 
     public VehiclesController(VehicleRepository vehicles, BrandRepository brands,
-        CategoryRepository categories, RentalRepository rentals, BookingService booking,
+        CategoryRepository categories, RentalRepository rentals,
         NotificationPublisher notify, IMapper mapper)
     {
         _vehicles = vehicles;
         _brands = brands;
         _categories = categories;
         _rentals = rentals;
-        _booking = booking;
         _notify = notify;
         _mapper = mapper;
     }
@@ -67,7 +65,8 @@ public class VehiclesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VehicleFormViewModel vm)
     {
-        if (_vehicles.Where(v => v.Plate == vm.Plate.Trim()).Any())
+        var plate = (vm.Plate ?? string.Empty).Trim().ToUpperInvariant();
+        if (plate.Length > 0 && _vehicles.Where(v => v.Plate == plate).Any())
             ModelState.AddModelError(nameof(vm.Plate), "Bu plaka zaten kayıtlı.");
 
         if (!ModelState.IsValid)
@@ -77,7 +76,7 @@ public class VehiclesController : Controller
             return View(vm);
         }
 
-        vm.Plate = vm.Plate.Trim().ToUpperInvariant();
+        vm.Plate = plate;
         vm.Model = vm.Model.Trim();
         var vehicle = _mapper.Map<Vehicle>(vm);
 
@@ -105,6 +104,10 @@ public class VehiclesController : Controller
         var v = await _vehicles.GetByIdAsync(vm.Id);
         if (v is null) return NotFound();
 
+        var plate = (vm.Plate ?? string.Empty).Trim().ToUpperInvariant();
+        if (plate.Length > 0 && _vehicles.Where(x => x.Plate == plate && x.Id != vm.Id).Any())
+            ModelState.AddModelError(nameof(vm.Plate), "Bu plaka zaten kayıtlı.");
+
         if (!ModelState.IsValid)
         {
             vm.Brands = await _brands.GetAllAsync();
@@ -112,7 +115,7 @@ public class VehiclesController : Controller
             return View(vm);
         }
 
-        vm.Plate = vm.Plate.Trim().ToUpperInvariant();
+        vm.Plate = plate;
         vm.Model = vm.Model.Trim();
         _mapper.Map(vm, v);
 
@@ -170,17 +173,4 @@ public class VehiclesController : Controller
         });
     }
 
-    /// <summary>AJAX: verilen tarih aralığında araç müsait mi?</summary>
-    [HttpGet]
-    public async Task<IActionResult> CheckAvailability(int id, DateTime start, DateTime end)
-    {
-        var check = await _booking.CheckAsync(id, start, end);
-        return Json(new AvailabilityResultViewModel
-        {
-            Available = check.Ok,
-            Days = check.Days,
-            TotalPrice = check.TotalPrice,
-            Message = check.Message
-        });
-    }
 }

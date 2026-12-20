@@ -4,6 +4,7 @@ using CarRentalPortal.Repositories;
 using CarRentalPortal.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CarRentalPortal.Controllers;
 
@@ -33,8 +34,13 @@ public class CategoriesController : Controller
         if (!ModelState.IsValid) return View(vm);
         vm.Name = vm.Name.Trim();
         vm.Description = vm.Description?.Trim();
+        var nameKey = vm.Name.ToLower();
+        if (_categories.Where(c => c.Name.ToLower() == nameKey).Any())
+            ModelState.AddModelError(nameof(vm.Name), "Bu kategori zaten kayıtlı.");
+        if (!ModelState.IsValid) return View(vm);
         var category = _mapper.Map<Category>(vm);
-        await _categories.AddAsync(category);
+        try { await _categories.AddAsync(category); }
+        catch (DbUpdateException) { ModelState.AddModelError(nameof(vm.Name), "Bu kategori zaten kayıtlı."); return View(vm); }
         TempData["Success"] = "Kategori eklendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -57,8 +63,13 @@ public class CategoriesController : Controller
 
         vm.Name = vm.Name.Trim();
         vm.Description = vm.Description?.Trim();
+        var nameKey = vm.Name.ToLower();
+        if (_categories.Where(x => x.Name.ToLower() == nameKey && x.Id != vm.Id).Any())
+            ModelState.AddModelError(nameof(vm.Name), "Bu kategori zaten kayıtlı.");
+        if (!ModelState.IsValid) return View(vm);
         _mapper.Map(vm, c);
-        await _categories.UpdateAsync(c);
+        try { await _categories.UpdateAsync(c); }
+        catch (DbUpdateException) { ModelState.AddModelError(nameof(vm.Name), "Bu kategori zaten kayıtlı."); return View(vm); }
         TempData["Success"] = "Kategori güncellendi.";
         return RedirectToAction(nameof(Index));
     }

@@ -29,14 +29,14 @@ ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repo
 
 - **Yönetici:** kullanıcı adı `admin`, şifre `admin` (demo/sınav kolaylığı için sabittir).
   - Giriş sonrası `/Dashboard`'a yönlenir.
-  - Seeder her açılışta `admin` hesabını `Admin` rolünde tutar; şifre panelden değiştirilmişse açılışta tekrar `admin`'e çevrilir ve konsola uyarı yazılır. (Bilinçli demo kuralı — gerçek kullanımda bu satırı kaldırıp ortam değişkeni kullanın.)
+  - Seeder her açılışta `admin` hesabını `Admin` rolünde tutar ve şifreyi `Seed:AdminPassword` ayarına (ortam değişkeni: `Seed__AdminPassword`) çeker; ayar boşsa demo kolaylığı için `admin` kullanılır. Herkese açık yayında `Seed__AdminPassword` mutlaka ayarlanmalıdır.
 - **Müşteri:** `/Account/Register` ile kayıt olur; `User` rolüyle oturum açar, genel arayüzde araçlara bakar ve kiralama talebi gönderir.
 - Şifreler ASP.NET Core Identity `PasswordHasher` ile hash'lenir (PBKDF2-HMAC-SHA512, 100k iterasyon + rastgele tuz); düz metin yoktur.
-- Kimlik doğrulama **ASP.NET Core Identity** + cookie (`Identity.Application`) üzerinden yürür; standart Identity tabloları kullanılır (`AspNetUsers`, `AspNetRoles`, …).
+- Kimlik doğrulama **ASP.NET Core Identity** + cookie (`CarRentalPortal.Auth`) üzerinden yürür; standart Identity tabloları kullanılır (`AspNetUsers`, `AspNetRoles`, …).
 
 ## 2.1. Docker / Coolify (InMemory demo)
 
-`Dockerfile` + `docker-compose.yml` repo ile gelir: `docker compose up -d --build` → http://127.0.0.1:5400 (yalnız sunucu içi). Compose `UseInMemory=true` ile çalışır; konteyner yeniden başlayınca örnek veriler baştan yüklenir. Kalıcı veri için `UseInMemory=false` ve SQL Server bağlantı dizesi ortam değişkeniyle verilir.
+`Dockerfile` + `docker-compose.yml` repo ile gelir: `docker compose up -d --build` → http://127.0.0.1:5400 (yalnız sunucu içi). Compose `UseInMemory=true` ile çalışır; konteyner yeniden başlayınca örnek veriler baştan yüklenir. Kalıcı veri için `UseInMemory=false` ve SQL Server bağlantı dizesi ortam değişkeniyle verilir. Herkese açık yayında `Seed__AdminPassword` ortam değişkenini de ayarlayın.
 
 ## 3. Komut satırı ile çalıştırma
 
@@ -113,6 +113,9 @@ src/CarRentalPortal
 - **AutoMapper:** `Mapping/MapProfile.cs` — `CreateMap<Entity, FormViewModel>().ReverseMap()` ve liste satırı eşlemeleri; kayıt `AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly())`.
 - **Kimlik doğrulama ve yetki:** ASP.NET Core Identity; yönetim controller'ları `[Authorize(Roles = "Admin")]`, müşteri sayfaları `[Authorize]`, vitrin `[AllowAnonymous]`. Girişsiz istek 302 → `/Account/Login?ReturnUrl=…`; `User` rolü `/Vehicles`, `/Users`, `/Dashboard`'a giremez (→ `/Account/AccessDenied`).
 - **CSRF:** tüm POST formlarında `[ValidateAntiForgeryToken]` + `@Html.AntiForgeryToken()`; AJAX POST'ta `RequestVerificationToken` başlığı.
+- **Giriş güvenliği:** 10 başarısız denemeden sonra 5 dk hesap kilidi (Identity lockout); login/register POST'a IP başına 5/dk hız sınırı (HTTP 429). `returnUrl` yalnızca yerel adres (`Url.IsLocalUrl`) kabul edilir.
+- **Oturum tazeliği:** rol veya hesap etkinliği değişince `SecurityStamp` güncellenir; `SecurityStampValidator` 1 dk aralıkla çalıştığı için değişiklik açık oturumlara en geç 1 dakikada yansır.
+- **DB gezgini güvenliği:** `/Database` yalnız `sys.tables` allowlist'indeki tabloyu parametreli/kaçışlı sorguyla, salt okunur ve en fazla 25 satır gösterir; Identity'ye ait `PasswordHash`, `SecurityStamp`, `ConcurrencyStamp`, `AuthenticatorKey` ve token değerleri maskelenir.
 - **Kiralanabilirlik kuralı tek yerde:** `Services/BookingService.CheckAsync` — geçmiş tarih, tarih sırası, "Bakımda" aracı ve çakışma kontrollerini yapar. Admin AJAX'ı, admin POST'u, vitrin ve müşteri talebi aynı servisi çağırır.
 
 ### 5.1. Tasarım
@@ -152,13 +155,16 @@ Her üç uç da JSON döner; yetkisiz istekte login/AccessDenied'a yönlenir; ya
 `RentalRepository.IsVehicleAvailableAsync`:
 
 ```
-iptal/tamamlanmamış kayıtlar arasında
+iptal edilmemiş/tamamlanmamış etkin kayıtlar (Reserved, Active) arasında
    mevcut.StartDate < yeni.EndDate  &&  yeni.StartDate < mevcut.EndDate
 ise araç doludur.
 ```
 
 - `BookingService` formda (AJAX) ve POST sırasında aynı kuralı çalıştırır; istemci atlatılsa bile kayıt engellenir.
 - Bakımdaki araç (`Status = Maintenance`) hiç rezerve edilemez.
+- Kiralama süresi en fazla 365 gündür; toplam tutar her zaman sunucuda `gün × günlük fiyat` olarak yeniden hesaplanır, formdan tutar kabul edilmez.
+- Müşteri ve araç kaydının varlığı POST'ta doğrulanır; müşteri formu ve plaka tekrarı (büyük/küçük harf duyarsız) doğrulama hatası döner.
+- Aracın `Available/Rented` durumu, kiralama ekleme/düzenleme/iptal/silme işlemlerinde `RentalsController.SyncVehicleStatusAsync` yardımcısıyla etkin kiralamalara göre güncellenir; `Maintenance` durumundaki araca dokunulmaz.
 - Veritabanında ayrıca `CK_Rentals_Dates` kısıtı vardır.
 
 ## 9. SignalR canlı bildirimler
@@ -166,13 +172,16 @@ ise araç doludur.
 - **Hub:** `/notificationHub` (`Hubs/NotificationHub.cs`, `[Authorize(Roles = "Admin")]`, `admins` grubu).
 - **Kimlik doğrulama:** Hub, mevcut cookie oturumuna göre bağlanır. Admin olmayan kullanıcı ve anonim istek negotiate aşamasında reddedilir (302 → AccessDenied / Login).
 - **Bellek içi feed:** `NotificationFeed` (singleton) son 25 bildirimi ve okunmamış sayısını tutar; yeni bağlanan yönetici `init` ile geçmişi + sayacı alır ("Tümünü okundu say" sıfırlar).
-- **Olaylar:** yeni üye kaydı (`AccountController.Register`), yeni kiralama talebi (`ReservationsController.Create`), admin kiralama oluşturma/iptal (`RentalsController`), araç durumu değişimi (`VehiclesController.ToggleStatus`).
+- **Olaylar:** yeni üye kaydı (`AccountController.Register`), yeni kiralama talebi (`ReservationsController.Create`), müşterinin kendi rezervasyonunu iptali (`ReservationsController.Cancel`), admin kiralama oluşturma/iptal (`RentalsController`), araç durumu değişimi (`VehiclesController.ToggleStatus`).
+- "Tümünü okundu say" çağrısı yalnız tıklayan sekmeyi değil, `admins` grubundaki tüm açık yönetici sekmelerini sıfırlar; okunmamış sayacı yöneticiler arasında ortaktır (demo kapsamı).
 - **İstemci:** `wwwroot/lib/signalr/signalr.min.js` (v8.0.7, yerel) + `wwwroot/js/notifications.js`; admin `_Layout` topbar'da çan + okunmamış rozeti + açılır bildirim listesi + sağ üstte toast. Sayfa yenilenmeden güncellenir.
 - Bildirim listesi bellek içidir; uygulama yeniden başlayınca temizlenir (demo kapsamı).
 
 ## 10. Test kanıtları (bu makinede çalıştırıldı)
 
 > Bu geliştirme makinesinde SQL Server yok; işlevsel testler **`UseInMemory=true`** (yalnız test) ile yapıldı. Gerçek SQL Server doğrulaması Windows'ta `docs/SQLSERVER-TEST-PLANI.md` ile yapılır — **henüz yapılmadı**.
+>
+> Repo ile gelen doğrulama betikleri: `scripts/verify-http.py` (stdlib HTTP duman testi; kullanıcı adı/şifre her çalışmada rastgele üretilir) ve `scripts/verify-sqlserver.ps1` (Windows'ta migration + şema + açılış kontrolü).
 
 | Test | Sonuç |
 |---|---|
@@ -194,7 +203,9 @@ ise araç doludur.
 | Bakımdaki araca POST ile kiralama | 200 + "Araç bakımda olduğu için kiralanamaz." (sunucu reddi) |
 | SignalR negotiate | Admin 200; `User` ve anonim → reddedildi |
 | `/Database` InMemory modu | 200 + açıklayıcı bilgi (500 yok) |
-| HTTP / Playwright uçtan uca | 40/40 kontrol; tarayıcı konsolunda hata yok |
+| `python3 scripts/verify-http.py` (InMemory sunucu) | **17/17 PASS** — anonim vitrin, kayıt, rol engeli, talep, çakışma reddi, kendi iptali, admin sayfaları |
+| Playwright tarayıcı testi (Chromium) | SignalR canlı bildirim: admin çanı 10→11, toast \"Yeni kiralama talebi\"; vitrin→detay→talep→Rezervasyonlarım akışı; konsol hatası yok |
+| Gerçek SQL Server (Windows) | ⏳ Henüz yapılmadı — `scripts/verify-sqlserver.ps1` + `docs/SQLSERVER-TEST-PLANI.md` |
 
 ## 11. Final gereksinim eşlemesi
 
@@ -211,13 +222,17 @@ ise araç doludur.
 ## 12. Sunum
 
 - 5 dakikalık akış: `docs/DEMO-5DK.md`
+- Seslendirme metni + çekim planı: `docs/VIDEO-SENARYOSU.md`
+- Final raporu: `docs/FINAL-RAPORU.md`
 - Soru-cevap: `docs/SUNUM-NOTLARI.md`
 - Şartname eşlemesi: `docs/KONTROL-LISTESI.md`
 
 ## 13. Bilinen sınırlar (bilinçli)
 
 - Görsel yükleme dosya olarak değil URL ile yapılır (seed'de yerel SVG'ler). Dosya yükleme eklenmedi.
-- Demo kuralı: `admin/admin` her açılışta geçerlidir; panelden değiştirilen admin şifresi bir sonraki açılışta geri alınır.
-- E-posta doğrulama / şifre sıfırlama akışı yoktur (ders kapsamı).
+- Demo kuralı: `Seed__AdminPassword` verilmezse `admin/admin` kullanılır ve seeder her açılışta şifreyi bu değere çeker; panelden değiştirilen admin şifresi ayar boşken bir sonraki açılışta geri alınır. Herkese açık yayında mutlaka `Seed__AdminPassword` ayarlanmalıdır.
+- E-posta doğrulama / şifre sıfırlama akışı yoktur (ders kapsamı); e-posta benzersizliği zorunlu değildir.
+- Eşzamanlı iki kiralama isteği aynı araç+tarih için aynı anda gelirse DB düzeyinde dışlayıcı kısıt/transaction yoktur; normal akışta `BookingService` kontrolü yeterlidir (ders kapsamı).
+- `X-Forwarded-*` başlıkları tünel/proxy uyumu için tüm kaynaklardan kabul edilir; IP başına giriş hız sınırı sahte `X-Forwarded-For` ile atlatılabilir. Kurumsal dağıtımda `KnownProxies`/`KnownNetworks` daraltılmalıdır.
 - SignalR bildirim listesi bellek içidir; restart'ta sıfırlanır. Ölçek için Redis backplane gerekir (bu projede yok).
 - InMemory modu yalnız test/demo içindir; `UseInMemory` varsayılanı `false`'tur.

@@ -51,10 +51,11 @@ if ($sqlcmd) {
     $server = ($ConnectionString -split ';' | Where-Object { $_ -match '^(Server|Data Source)=' }) -replace '^(Server|Data Source)=', ''
     $db = "CarRentalPortalDb"
     sqlcmd -S $server -d $db -C -Q @"
-SELECT 'Tablolar: ' + STRING_AGG(name, ', ') FROM sys.tables;
+SELECT 'Tablo sayisi: ' + CAST(COUNT(*) AS varchar) FROM sys.tables;
 SELECT 'FK sayisi: ' + CAST(COUNT(*) AS varchar) FROM sys.foreign_keys;
 SELECT 'CHECK sayisi: ' + CAST(COUNT(*) AS varchar) FROM sys.check_constraints;
 SELECT 'Migration: ' + STRING_AGG(MigrationId, ', ') FROM __EFMigrationsHistory;
+SELECT 'Admin rolunde: ' + CAST(COUNT(*) AS varchar) FROM AspNetUserRoles ur JOIN AspNetRoles r ON r.Id = ur.RoleId WHERE r.Name = 'Admin';
 "@
 } else {
     Write-Host "sqlcmd bulunamadi — SSMS ile su sorgulari calistirin:" -ForegroundColor Yellow
@@ -64,12 +65,12 @@ SELECT 'Migration: ' + STRING_AGG(MigrationId, ', ') FROM __EFMigrationsHistory;
 }
 
 Step "6/6 Uygulamayi baslat ve giris sayfasini dogrula"
-if (-not $env:CRP_ADMIN_PASSWORD) {
-    # Sabit sifre yazmayin: her calistirmada rastgele uretilir
+if (-not $env:Seed__AdminPassword) {
+    # Sabit sifre yazmayin: her calistirmada rastgele uretilir; seeder bu degeri Seed:AdminPassword'tan okur
     $chars = (48..57) + (65..90) + (97..122)
-    $env:CRP_ADMIN_PASSWORD = (-join ($chars | Get-Random -Count 14 | ForEach-Object { [char]$_ })) + "!aZ9"
+    $env:Seed__AdminPassword = (-join ($chars | Get-Random -Count 14 | ForEach-Object { [char]$_ })) + "!aZ9"
 }
-Write-Host "Yonetici sifresi (bu oturum icin, not alin): $env:CRP_ADMIN_PASSWORD" -ForegroundColor Green
+Write-Host "Yonetici sifresi (bu oturum icin, not alin): $env:Seed__AdminPassword" -ForegroundColor Green
 
 $job = Start-Job -ScriptBlock {
     param($p, $conn)
