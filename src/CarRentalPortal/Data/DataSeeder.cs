@@ -73,7 +73,8 @@ public static class DataSeeder
             new() { Name = "Fiat", Country = "İtalya" },
             new() { Name = "Volkswagen", Country = "Almanya" },
             new() { Name = "Toyota", Country = "Japonya" },
-            new() { Name = "Hyundai", Country = "Güney Kore" }
+            new() { Name = "Hyundai", Country = "Güney Kore" },
+            new() { Name = "Ford", Country = "ABD" }
         };
 
         var categories = new List<Category>
@@ -90,13 +91,14 @@ public static class DataSeeder
 
         var vehicles = new List<Vehicle>
         {
-            new() { Plate = "34 ABC 123", Model = "Clio 1.0", Year = 2022, DailyPrice = 900m, BrandId = brands[0].Id, CategoryId = categories[0].Id, ImageUrl = "/img/cars/clio.svg" },
-            new() { Plate = "34 DEF 456", Model = "Egea 1.4", Year = 2021, DailyPrice = 850m, BrandId = brands[1].Id, CategoryId = categories[0].Id, ImageUrl = "/img/cars/egea.svg" },
-            new() { Plate = "06 GHI 789", Model = "Passat 1.6 TDI", Year = 2023, DailyPrice = 1600m, BrandId = brands[2].Id, CategoryId = categories[2].Id, ImageUrl = "/img/cars/passat.svg" },
-            new() { Plate = "35 JKL 012", Model = "Corolla Hybrid", Year = 2023, DailyPrice = 1400m, BrandId = brands[3].Id, CategoryId = categories[0].Id, ImageUrl = "/img/cars/corolla-hybrid.svg" },
-            new() { Plate = "16 MNO 345", Model = "Tucson 1.6", Year = 2022, DailyPrice = 1500m, BrandId = brands[4].Id, CategoryId = categories[1].Id, ImageUrl = "/img/cars/tucson.svg" },
-            new() { Plate = "34 PRS 678", Model = "Transporter", Year = 2020, DailyPrice = 1800m, BrandId = brands[2].Id, CategoryId = categories[3].Id, ImageUrl = "/img/cars/transporter.svg" },
-            new() { Plate = "07 TUV 901", Model = "Corolla 1.8", Year = 2019, DailyPrice = 800m, BrandId = brands[3].Id, CategoryId = categories[0].Id, ImageUrl = "/img/cars/corolla.svg" }
+            new() { Plate = "34 ABC 123", Model = "Clio 1.0", Year = 2022, DailyPrice = 900m, BrandId = brands[0].Id, CategoryId = categories[0].Id, ImageUrl = "/img/cars/clio.jpg" },
+            new() { Plate = "34 DEF 456", Model = "Egea 1.4", Year = 2021, DailyPrice = 850m, BrandId = brands[1].Id, CategoryId = categories[0].Id, ImageUrl = "/img/cars/egea.jpg" },
+            new() { Plate = "06 GHI 789", Model = "Passat 1.6 TDI", Year = 2023, DailyPrice = 1600m, BrandId = brands[2].Id, CategoryId = categories[2].Id, ImageUrl = "/img/cars/passat.jpg" },
+            new() { Plate = "35 JKL 012", Model = "Corolla Hybrid", Year = 2023, DailyPrice = 1400m, BrandId = brands[3].Id, CategoryId = categories[0].Id, ImageUrl = "/img/cars/corolla-hybrid.jpg" },
+            new() { Plate = "16 MNO 345", Model = "Tucson 1.6", Year = 2022, DailyPrice = 1500m, BrandId = brands[4].Id, CategoryId = categories[1].Id, ImageUrl = "/img/cars/tucson.jpg" },
+            new() { Plate = "34 PRS 678", Model = "Transporter", Year = 2020, DailyPrice = 1800m, BrandId = brands[2].Id, CategoryId = categories[3].Id, ImageUrl = "/img/cars/transporter.jpg" },
+            new() { Plate = "07 TUV 901", Model = "Corolla 1.8", Year = 2019, DailyPrice = 800m, BrandId = brands[3].Id, CategoryId = categories[0].Id, ImageUrl = "/img/cars/corolla.jpg" },
+            new() { Plate = "34 CRP 230", Model = "Courier Titanium", Year = 2023, DailyPrice = 1200m, BrandId = brands[5].Id, CategoryId = categories[3].Id, ImageUrl = "/img/cars/courier.jpg" }
         };
 
         db.Vehicles.AddRange(vehicles);
