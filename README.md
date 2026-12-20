@@ -1,8 +1,8 @@
-# Araç Kiralama Portalı — Yönetici Paneli
+# Araç Kiralama Portalı
 
 **Ders:** İnternet Programcılığı I proje ödevi
 
-ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repository Pattern + Cookie Authentication + Bootstrap 5 yönetici paneli. Responsive ve AJAX destekli.
+ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repository Pattern + **ASP.NET Core Identity (rol yönetimi)** + Bootstrap yönetici paneli + **genel (müşteri) arayüz** + **SignalR canlı bildirimler**.
 
 ---
 
@@ -23,31 +23,27 @@ ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repo
    Server=(localdb)\MSSQLLocalDB;Database=CarRentalPortalDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True
    ```
 3. **F5**. Uygulama açılışta `Database.Migrate()` çağırır, veritabanını ve tabloları kendisi oluşturur, örnek verileri ekler.
-4. Tarayıcıda `/Account/Login` açılır.
+4. Ana sayfa `/` açılır (genel vitrin). Yönetim paneli: `/Dashboard`.
 
 ### Giriş bilgileri
-- Kullanıcı adı: **admin**
-- Şifre **kodda sabit değildir**. Öncelik sırası:
-  1. `CRP_ADMIN_PASSWORD` ortam değişkeni (önerilen)
-  2. `Seed:AdminPassword` yapılandırma değeri
-  3. Hiçbiri yoksa uygulama **rastgele 16 karakterlik** bir şifre üretir ve **yalnızca ilk açılışta konsola bir kez** yazar:
-     ```
-     warn: Program[0]
-            Ilk sifre (bir kez gosterilir): <rastgele-16-karakter>
-     ```
-     Bu şifreyi not alın; tekrar gösterilmez. Kalıcı kullanım için ortam değişkeni tanımlayın.
-  ```powershell
-  $env:CRP_ADMIN_PASSWORD="KendiGucluSifreniz!"   # en az 10 karakter
-  dotnet run
-  ```
-- Şifreler **hash'lenerek** (ASP.NET Core `PasswordHasher`, PBKDF2-HMAC-SHA512, 100k iterasyon + rastgele tuz) saklanır; düz metin yoktur. Sabit/demo şifre yoktur.
+
+- **Yönetici:** kullanıcı adı `admin`, şifre `admin` (demo/sınav kolaylığı için sabittir).
+  - Giriş sonrası `/Dashboard`'a yönlenir.
+  - Seeder her açılışta `admin` hesabını `Admin` rolünde tutar; şifre panelden değiştirilmişse açılışta tekrar `admin`'e çevrilir ve konsola uyarı yazılır. (Bilinçli demo kuralı — gerçek kullanımda bu satırı kaldırıp ortam değişkeni kullanın.)
+- **Müşteri:** `/Account/Register` ile kayıt olur; `User` rolüyle oturum açar, genel arayüzde araçlara bakar ve kiralama talebi gönderir.
+- Şifreler ASP.NET Core Identity `PasswordHasher` ile hash'lenir (PBKDF2-HMAC-SHA512, 100k iterasyon + rastgele tuz); düz metin yoktur.
+- Kimlik doğrulama **ASP.NET Core Identity** + cookie (`Identity.Application`) üzerinden yürür; standart Identity tabloları kullanılır (`AspNetUsers`, `AspNetRoles`, …).
+
+## 2.1. Docker / Coolify (InMemory demo)
+
+`Dockerfile` + `docker-compose.yml` repo ile gelir: `docker compose up -d --build` → http://127.0.0.1:5400 (yalnız sunucu içi). Compose `UseInMemory=true` ile çalışır; konteyner yeniden başlayınca örnek veriler baştan yüklenir. Kalıcı veri için `UseInMemory=false` ve SQL Server bağlantı dizesi ortam değişkeniyle verilir.
 
 ## 3. Komut satırı ile çalıştırma
 
 ```bash
 dotnet restore
 dotnet build                        # 0 hata / 0 uyarı
-dotnet ef database update           # (opsiyonel) migration'ı elle uygula
+dotnet ef database update -p src/CarRentalPortal   # (opsiyonel) migration'ı elle uygula
 dotnet run --project src/CarRentalPortal
 ```
 
@@ -60,77 +56,100 @@ SQL Server Express / tam sürüm kullanacaksanız bağlantı dizesini değiştir
 LocalDB yoksa Docker ile:
 ```bash
 docker compose -f docker-compose.sqlserver.yml up -d
-# appsettings.json: Server=localhost,1433;Database=CarRentalPortalDb;User Id=sa;Password=<sifre>;TrustServerCertificate=True
+# appsettings.json: Server=localhost,1433;Database=CarRentalPortalDb;User Id=sa;Password=***;TrustServerCertificate=True
 ```
 
-## 3.1. Veritabanını görme (LocalDB)
+### 3.1. Veritabanını görme (LocalDB)
 
 - **SSMS:** Server `(localdb)\MSSQLLocalDB` · Windows Authentication → Databases → CarRentalPortalDb → Tables → sağ tık → *Select Top 1000 Rows*
 - **Visual Studio:** View → SQL Server Object Explorer → aynı yol → *View Data*
 - **Terminal:** `sqlcmd -S "(localdb)\MSSQLLocalDB" -d CarRentalPortalDb -Q "SELECT * FROM Vehicles"`
-- **Uygulama içi:** `/Database` (admin girişi) — salt okunur tablo gezgini
+- **Uygulama içi:** `/Database` (admin girişi) — salt okunur tablo gezgini (InMemory demo modunda açıklayıcı bilgi gösterir)
 
 ## 4. Veritabanı ilk kurulumu
 
 - **Otomatik:** uygulama açılışta `Migrate()` + seed çalıştırır.
 - **Elle (SSMS):** `db/01_create_database.sql` betiği idempotenttir; `sqlcmd -S . -i db/01_create_database.sql` ile de uygulanabilir.
 - **Migration eklemek:** `dotnet ef migrations add <Ad> -p src/CarRentalPortal` → `dotnet ef database update`.
+- **Mevcut 3 migration:** `InitialCreate`, `AddAspNetIdentity`, `CustomerAccountLink`.
 
 ### Tablolar ve ilişkiler
+
 | Tablo | Alanlar (özet) | İlişki |
 |---|---|---|
-| `Users` | Username (unique), PasswordHash, Role, IsActive | — |
+| `AspNetUsers` (+ `AspNetRoles`, `AspNetUserRoles`, …) | Identity hesabı; ek alanlar: `FullName`, `IsActive`, `CreatedAt` | Rol: Admin / User |
 | `Brands` | Name (unique), Country | 1→N Vehicles |
 | `Categories` | Name (unique), Description | 1→N Vehicles |
 | `Vehicles` | Plate (unique), Model, Year, DailyPrice, Status, ImageUrl | BrandId, CategoryId (FK, Restrict) |
-| `Customers` | FullName, Email, Phone, LicenseNo | 1→N Rentals |
-| `Rentals` | StartDate, EndDate, TotalPrice, Status | VehicleId, CustomerId (FK, Restrict) |
+| `Customers` | FullName, Email, Phone, LicenseNo, **AppUserId** (üyelik hesabı, opsiyonel) | 1→N Rentals; N→1 AspNetUsers |
+| `Rentals` | StartDate, EndDate, TotalPrice, Status, Notes | VehicleId, CustomerId (FK, Restrict) |
 
-Ek kısıtlar: `CK_Rentals_Dates` (EndDate > StartDate), `CK_Rentals_Total` (TotalPrice >= 0), `(VehicleId, StartDate, EndDate)` indeksi.
+Ek kısıtlar: `CK_Rentals_Dates` (EndDate > StartDate), `CK_Rentals_Total` (TotalPrice >= 0), `(VehicleId, StartDate, EndDate)` indeksi. `Customers.AppUserId` indekslidir; bir üyelik hesabının ilk kiralama talebinde otomatik bir `Customer` kaydı oluşturulur ve hesaba bağlanır.
 
 ## 5. Mimari
 
 ```
 src/CarRentalPortal
-├── Controllers/      Account, Dashboard, Vehicles, Brands, Categories, Customers, Rentals, Home
-├── Data/             AppDbContext, DataSeeder
-├── Models/           User, Brand, Category, Vehicle, Customer, Rental (entity)
-├── ViewModels/       Login, Dashboard, VehicleForm/List, RentalForm/List, Brand/Category/Customer form, Availability
-├── Repositories/     IRepository<T> + Repository<T>, IVehicleRepository, IRentalRepository, …
-├── Services/         PasswordService (hash/verify)
-├── Migrations/       InitialCreate
-├── Views/            Bootstrap 5 yönetim şablonu (sidebar + kartlar + tablolar)
-└── wwwroot/          bootstrap, bootstrap-icons, admin.css, admin.js
+├── Controllers/      Account, Dashboard, Vehicles, Brands, Categories, Customers, Rentals, Users,
+│                     Reservations, Catalog, Database, Home
+├── Hubs/             NotificationHub (SignalR, [Authorize(Roles = "Admin")])
+├── Mapping/          MapProfile (AutoMapper)
+├── Data/             AppDbContext (IdentityDbContext), DataSeeder, AppDbContextFactory
+├── Models/           AppUser, Brand, Category, Vehicle, Customer, Rental (entity)
+├── ViewModels/       Login/Register, Dashboard, VehicleForm/List, RentalForm/List, Brand/Category/Customer
+│                     form, Availability, PublicViewModels (vitrin + rezervasyon)
+├── Repositories/     GenericRepository<T> + VehicleRepository, RentalRepository, BrandRepository,
+│                     CategoryRepository, CustomerRepository (hocanın düzeni: interface yok,
+│                     SaveChangesAsync Add/Update/Delete içinde, Where() → IQueryable)
+├── Services/         BookingService (tek kiralanabilirlik kuralı), DatabaseInfoService,
+│                     NotificationFeed + NotificationPublisher (SignalR bildirimi)
+├── Migrations/       InitialCreate, AddAspNetIdentity, CustomerAccountLink
+├── Views/            Yönetim (SB Admin 2) + genel arayüz (_PublicLayout, Home, Catalog, Reservations)
+└── wwwroot/          sb-admin-2 (Bootstrap 4.6 + Font Awesome 5), signalr, css/public.css, js/*
 ```
 
-- **Repository Pattern:** generic `IRepository<T>` + varlığa özel arayüzler; controller'lar DbContext'e doğrudan dokunmaz.
+- **Repository Pattern:** `GenericRepository<T>` hocanın `CoreMVC-db-uygulama` projesindeki düzenle aynıdır (generic sınıf, arayüz yok, kaydetme repository içinde). Varlığa özel sorgular `VehicleRepository`, `RentalRepository`, `CustomerRepository` vb. içinde.
 - **Model / ViewModel ayrımı:** entity sınıfları veritabanını, ViewModel'ler ekranı temsil eder; form doğrulamaları ViewModel'de (`DataAnnotations`).
-- **Kimlik doğrulama:** Cookie Authentication; `[Authorize]` tüm yönetim controller'larında. Giriş yapılmadan `/`, `/Vehicles`, `/Rentals` … istekleri `/Account/Login?ReturnUrl=…` adresine yönlenir.
-- **CSRF:** tüm POST formlarında `[ValidateAntiForgeryToken]` + `@Html.AntiForgeryToken()`.
+- **AutoMapper:** `Mapping/MapProfile.cs` — `CreateMap<Entity, FormViewModel>().ReverseMap()` ve liste satırı eşlemeleri; kayıt `AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly())`.
+- **Kimlik doğrulama ve yetki:** ASP.NET Core Identity; yönetim controller'ları `[Authorize(Roles = "Admin")]`, müşteri sayfaları `[Authorize]`, vitrin `[AllowAnonymous]`. Girişsiz istek 302 → `/Account/Login?ReturnUrl=…`; `User` rolü `/Vehicles`, `/Users`, `/Dashboard`'a giremez (→ `/Account/AccessDenied`).
+- **CSRF:** tüm POST formlarında `[ValidateAntiForgeryToken]` + `@Html.AntiForgeryToken()`; AJAX POST'ta `RequestVerificationToken` başlığı.
+- **Kiralanabilirlik kuralı tek yerde:** `Services/BookingService.CheckAsync` — geçmiş tarih, tarih sırası, "Bakımda" aracı ve çakışma kontrollerini yapar. Admin AJAX'ı, admin POST'u, vitrin ve müşteri talebi aynı servisi çağırır.
 
-## 5.1. Tasarım: SB Admin 2 (Start Bootstrap)
+### 5.1. Tasarım
 
-Arayüz, **SB Admin 2 v4.1.4** şablonundan uyarlanmıştır (orijinal kaynak: https://github.com/StartBootstrap/startbootstrap-sb-admin-2 · https://startbootstrap.com/theme/sb-admin-2).
+- **Yönetim paneli:** SB Admin 2 v4.1.4 (Start Bootstrap, MIT; lisans `wwwroot/lib/sb-admin-2/LICENSE`). Şablonun Bootstrap 4.6.0 + jQuery + Font Awesome 5 paketleri kullanılır; kendi ek CSS'i `wwwroot/css/sb2-overrides.css` (9 satır).
+- **Genel (müşteri) arayüz:** `_PublicLayout.cshtml` + `wwwroot/css/public.css` — koyu lacivert/mavi hero, 3 sütun araç kartları, iki sütun araç detayı + kiralama formu, mobil uyumlu. Aynı Bootstrap 4.6 / Font Awesome varlıkları kullanılır; ayrı şablon indirilmedi.
+- **Araç görselleri:** Seed'de 7 araç için `wwwroot/img/cars/*.svg` stilize illüstrasyonlar atanır (`Vehicles.ImageUrl`). Görseli olmayan araçta kart otomatik araç ikonlu yer tutucu gösterir; yönetici panelinden URL ile gerçek fotoğraf girilebilir.
 
-- **Lisans:** MIT — Copyright (c) 2013-2021 Start Bootstrap LLC. Lisans metni `src/CarRentalPortal/wwwroot/lib/sb-admin-2/LICENSE` altında korunur.
-- **Şablondan alınanlar:** `css/sb-admin-2.min.css`, `js/sb-admin-2.min.js`, `vendor/bootstrap` (Bootstrap **4.6.0**), `vendor/jquery-easing`, `vendor/fontawesome-free` (Font Awesome 5).
-- **Kendi yazdığımız:** yalnızca Razor view'lar (sidebar/topbar/kart/tablo/form işaretlemesi) ve **9 satırlık** `wwwroot/css/sb2-overrides.css` (araç görseli boyutu, ince progress çubuğu, marka adı tek satır).
-- **Sürüm uyumu:** Şablonun kendi Bootstrap 4.6.0 JS paketi + projedeki jQuery 3.6.0 kullanılır; önceki Bootstrap 5 dosyaları ve bootstrap-icons kaldırıldı, böylece iki farklı Bootstrap sürümü aynı sayfada yüklenmiyor. jQuery-validation (unobtrusive) doğrulaması aynı jQuery ile çalışır.
-- **Özelleştirme sınırı:** Dashboard, araçlar, markalar, kategoriler, müşteriler, kiralamalar ve giriş ekranı şablonun kart/tablo/form bileşenleriyle yeniden yazıldı; controller, repository, EF Core, SQL Server ve AJAX uçlarında **tek satır değişiklik yapılmadı**.
-- Şablonun Google Fonts (Nunito) bağlantısı bilinçli olarak eklenmedi; harici istek olmadan sistem fontuyla çalışır.
+## 6. Genel arayüz ve kullanıcı sayfaları
 
-## 6. AJAX işlemleri (sayfa yenilenmeden)
-
-| İşlem | Uç nokta | Ne yapar |
+| Sayfa | Yol | Ne yapar |
 |---|---|---|
-| Araç durum değiştirme | `POST /Vehicles/ToggleStatus/{id}` | Müsait ↔ Bakımda; satırdaki rozet ve anahtar anında güncellenir (`wwwroot/js/admin.js` → `toggleVehicleStatus`) |
-| Müsaitlik + fiyat sorgusu | `GET /Rentals/CheckAvailability?vehicleId&start&end` | Kiralama formunda tarih seçilince çalışır; çakışma varsa uyarı verir, yoksa gün sayısı ve toplam tutarı doldurur |
+| Ana sayfa | `/` | Hero + tarih arama kartı, öne çıkan müsait araçlar, 3 adım anlatımı. Yönetici `/Dashboard`'a yönlenir. |
+| Araç vitrini | `/Catalog` | Marka, kategori, metin ve tarih aralığı filtresi; seçilen tarihlerde müsait/dolu rozeti, müsaitler önce |
+| Araç detayı | `/Catalog/Details/{id}` | Görsel, özellikler, günlük fiyat; tarih seçilince AJAX ile müsaitlik + toplam tutar; girişli kullanıcı için talep formu |
+| Kiralama talebi | `/Reservations/Create` | Tarih, telefon, ehliyet no, not → `Reserved` durumunda kiralama kaydı; müşteri kaydı hesaba otomatik bağlanır |
+| Rezervasyonlarım | `/Reservations` | Kullanıcının tüm kiralamaları, durum rozetleri; `Rezerve` olanları iptal edebilir |
+| Kayıt / Giriş | `/Account/Register`, `/Account/Login` | Identity üyeliği; kayıt olan `User` rolü alır ve otomatik giriş yapar |
+| Kullanıcı yönetimi | `/Users` (*Admin*) | Rol ver/al (Admin ↔ User), hesabı etkin/devre dışı bırak; ana `admin` hesabı korunur |
+| Veritabanı | `/Database` (*Admin*) | Salt okunur tablo gezgini (SQL Server modunda) |
 
-Her iki uç da JSON döner ve yetkisiz istekte 302 → login'e yönlendirir; POST'ta antiforgery başlığı zorunludur.
+- Müşteri talebi gönderince yönetici panelinde **anlık SignalR bildirimi** oluşur; admin `/Rentals` listesinde `Rezerve` kaydı görüp düzenler/onaylar.
+- Kullanıcı yalnızca kendi `Customer` kaydına bağlı rezervasyonları görür ve iptal edebilir; başkasının kaydını iptal etme denemesi `AccessDenied`'a yönlenir.
 
-## 7. Rezervasyon çakışma kontrolü
+## 7. AJAX işlemleri (sayfa yenilenmeden)
 
-`RentalRepository.IsVehicleAvailableAsync` şu kuralı uygular:
+| İşlem | Uç nokta | Ne yapar | JS |
+|---|---|---|---|
+| Araç durum değiştirme | `POST /Vehicles/ToggleStatus/{id}` | Müsait ↔ Bakımda; rozet + anahtar anında güncellenir | `admin.js` → `toggleVehicleStatus` |
+| Admin müsaitlik + fiyat | `GET /Rentals/CheckAvailability?vehicleId&start&end[&rentalId]` | Kiralama formunda çakışma/tutar kontrolü | `admin.js` → `checkRentalAvailability` |
+| Vitrin müsaitlik + fiyat | `GET /Catalog/CheckAvailability?id&start&end` | Detay/talep sayfasında müsaitlik kutusu, tutar, buton durumu | `public.js` |
+
+Her üç uç da JSON döner; yetkisiz istekte login/AccessDenied'a yönlenir; yazma ucunda antiforgery zorunludur.
+
+## 8. Rezervasyon çakışma kontrolü
+
+`RentalRepository.IsVehicleAvailableAsync`:
 
 ```
 iptal/tamamlanmamış kayıtlar arasında
@@ -138,65 +157,67 @@ iptal/tamamlanmamış kayıtlar arasında
 ise araç doludur.
 ```
 
-- AJAX kontrolü (form) + sunucu tarafı doğrulama (POST sırasında) **birlikte** çalışır; istemci atlatılsa bile kayıt engellenir.
-- Bakımdaki araç (`Status = Maintenance`) **kiralanamaz**: AJAX kontrolü ve sunucu tarafı doğrulama aynı `VehicleUsableAsync` kuralını kullanır (hem oluşturma hem düzenleme). Denenirse "Araç bakımda olduğu için kiralanamaz." döner, kayıt oluşmaz.
+- `BookingService` formda (AJAX) ve POST sırasında aynı kuralı çalıştırır; istemci atlatılsa bile kayıt engellenir.
+- Bakımdaki araç (`Status = Maintenance`) hiç rezerve edilemez.
 - Veritabanında ayrıca `CK_Rentals_Dates` kısıtı vardır.
 
-## 7.1. Gerçek SQL Server doğrulaması (Windows)
+## 9. SignalR canlı bildirimler
 
-Geliştirme bu makinede SQL Server olmadığı için işlevsel testler `UseInMemory` (yalnız test) ile yapıldı; **SQL Server'a karşı test Windows makinesinde yapılmalıdır.** Hazır betik ve plan:
+- **Hub:** `/notificationHub` (`Hubs/NotificationHub.cs`, `[Authorize(Roles = "Admin")]`, `admins` grubu).
+- **Kimlik doğrulama:** Hub, mevcut cookie oturumuna göre bağlanır. Admin olmayan kullanıcı ve anonim istek negotiate aşamasında reddedilir (302 → AccessDenied / Login).
+- **Bellek içi feed:** `NotificationFeed` (singleton) son 25 bildirimi ve okunmamış sayısını tutar; yeni bağlanan yönetici `init` ile geçmişi + sayacı alır ("Tümünü okundu say" sıfırlar).
+- **Olaylar:** yeni üye kaydı (`AccountController.Register`), yeni kiralama talebi (`ReservationsController.Create`), admin kiralama oluşturma/iptal (`RentalsController`), araç durumu değişimi (`VehiclesController.ToggleStatus`).
+- **İstemci:** `wwwroot/lib/signalr/signalr.min.js` (v8.0.7, yerel) + `wwwroot/js/notifications.js`; admin `_Layout` topbar'da çan + okunmamış rozeti + açılır bildirim listesi + sağ üstte toast. Sayfa yenilenmeden güncellenir.
+- Bildirim listesi bellek içidir; uygulama yeniden başlayınca temizlenir (demo kapsamı).
 
-```powershell
-.\scripts\verify-sqlserver.ps1                 # derleme + migration + şema + HTTP kontrolü
-# Ayrıntılı adımlar ve CRUD/AJAX matrisi:
-#   docs/SQLSERVER-TEST-PLANI.md
-```
+## 10. Test kanıtları (bu makinede çalıştırıldı)
 
-## 8. Test kanıtları (bu makinede çalıştırıldı)
+> Bu geliştirme makinesinde SQL Server yok; işlevsel testler **`UseInMemory=true`** (yalnız test) ile yapıldı. Gerçek SQL Server doğrulaması Windows'ta `docs/SQLSERVER-TEST-PLANI.md` ile yapılır — **henüz yapılmadı**.
 
 | Test | Sonuç |
 |---|---|
-| `dotnet build` | **0 hata, 0 uyarı** |
-| Migration üretimi + SQL betiği (`db/01_create_database.sql`) | Başarılı (SQL Server DDL üretildi) |
-| Girişsiz `GET /` ve `/Vehicles` | **302 → /Account/Login** |
-| Yanlış şifre | Form yeniden gelir, "Kullanıcı adı veya şifre hatalı." |
-| Doğru giriş | 302 → panel, çerez oluşur |
-| Araç ekleme / listeleme / filtre | 302 → listede görünür |
-| Müşteri ekleme | Kayıt oluşur, listede görünür |
-| Kiralama oluşturma (boş araç) | 302 → listede, tutar = gün × günlük fiyat |
-| **Çakışan kiralama** | "Seçilen araç bu tarih aralığında dolu." — kayıt açılmaz |
-| Geçmiş tarih | "Geçmiş tarih seçilemez." |
-| **AJAX durum değiştirme** | `{"ok":true,"status":2,"statusText":"Bakımda"}` |
-| **AJAX müsaitlik** | Dolu araç → `available:false`; boş araç → `available:true` + tutar |
-| CSRF token'sız POST | **400** |
-| Çıkış sonrası korumalı sayfa | 302 → login |
-| Rastgele admin şifresi (env yok) | Üretildi (16 karakter), konsola bir kez yazıldı, giriş başarılı |
-| Eski sabit demo şifresi | Artık yok — kodda sabit şifre bulunmuyor |
+| `dotnet build` / `dotnet build -c Release` | **0 hata, 0 uyarı** (AutoMapper 16.3.0) |
+| Migration üretimi + idempotent SQL betiği (`db/01_create_database.sql`) | 3 migration + `Customers.AppUserId` FK/indeks DDL'i üretildi |
+| Anonim `/`, `/Catalog`, `/Catalog/Details/4` | 200; vitrin ve detay herkese açık |
+| Anonim `/Vehicles`, `/Reservations` | 302 → `/Account/Login?ReturnUrl=…` |
+| Anonim AJAX `Catalog/CheckAvailability` | `available:true`, `totalPrice` dolu |
+| Kayıt (user1) | 302 → `/`; `User` rolü; `/Vehicles` ve `/Users` → `/Account/AccessDenied` |
+| Kayıt sonrası admin panelinde SignalR | Çan sayacı 1, toast, "Yeni üye" satırı |
+| Kiralama talebi (user1, 3 gün) | 302 → `/Reservations`; "Rezerve", tutar ₺4.200,00; admin `/Rentals` listesinde görünür |
+| SignalR yeni talep | Sayaç 2, toast, "Yeni kiralama talebi … (3 gün)" |
+| Aynı araç + aynı tarih (user2) | "Seçilen araç bu tarih aralığında dolu." — kayıt açılmaz |
+| Geçmiş tarih / geçersiz telefon | "Geçmiş tarih seçilemez." / telefon doğrulama hatası |
+| Başkasının rezervasyonunu iptal | `AccessDenied` (cookie auth 302) |
+| Kendi rezervasyonunu iptal | 302; durum "İptal"; admin bildirimi |
+| Admin AJAX müsaitlik (dolu / boş / geçmiş) | Dolu → `available:false`; boş → `true` + tutar; geçmiş → mesaj |
+| AJAX araç durumu (admin) | `{"ok":true,"status":2,"statusText":"Bakımda"}` |
+| Bakımdaki araca POST ile kiralama | 200 + "Araç bakımda olduğu için kiralanamaz." (sunucu reddi) |
+| SignalR negotiate | Admin 200; `User` ve anonim → reddedildi |
+| `/Database` InMemory modu | 200 + açıklayıcı bilgi (500 yok) |
+| HTTP / Playwright uçtan uca | 40/40 kontrol; tarayıcı konsolunda hata yok |
 
-> **Kapsam notu:** Bu makinede SQL Server/Docker yetkisi yok; bu nedenle gerçek SQL Server'a karşı migration/CRUD testi **yapılmadı**. SQL Server tarafı `db/01_create_database.sql` (EF'in ürettiği DDL) ve `docs/SQLSERVER-TEST-PLANI.md` ile hazırlandı. Sınav makinesinde `UseInMemory=false` (varsayılan) + LocalDB/SQL Server ile `scripts/verify-sqlserver.ps1` çalıştırıldığında tam doğrulama tamamlanır.
+## 11. Final gereksinim eşlemesi
 
-## 9. Sunum akışı (5 dakika)
+| Final maddesi | Durum | Nerede |
+|---|---|---|
+| Kullanıcı arayüzü tasarımı (genel/müşteri tarafı) | ✅ | `_PublicLayout`, `Home`, `Catalog`, `wwwroot/css/public.css` |
+| Kullanıcı sayfaları (araç listeleme/detay, kayıt, giriş, kiralama talebi, rezervasyonlarım) | ✅ | `CatalogController`, `ReservationsController`, `AccountController` + view'lar |
+| ASP.NET Identity üyelik sistemi | ✅ | `AppUser`, `IdentityDbContext`, `Program.cs` |
+| Rol yönetimi (Admin/User, `[Authorize(Roles)]`, rol atama ekranı) | ✅ | `UsersController` + `Views/Users/Index.cshtml` |
+| Yönetici panelinde SignalR canlı bildirim/sayaç | ✅ | `Hubs/NotificationHub.cs`, `wwwroot/js/notifications.js` |
+| GitHub kodlarının güncellenmesi | ✅ | `master` dalı (tek repo, ayrı repository yok) |
+| 5 dakikayı geçmeyen tanıtım videosu | ⏳ | Sıra sende — çekim planı `docs/DEMO-5DK.md` |
 
-1. `/Account/Login` → girişsiz `/Vehicles`'a gitmeyi dene → login'e atıldığını göster.
-2. admin ile giriş → Panel: araç/kiralama/ciro kartları, son kiralamalar, marka dağılımı.
-3. **Araçlar** → yeni araç ekle → listede filtrele → satırdaki **AJAX anahtarı** ile Müsait/Bakımda değiştir (sayfa yenilenmiyor).
-4. **Kiralamalar → Yeni kiralama** → araç + tarihleri seç → AJAX müsaitlik kutusu yeşil ve tutar otomatik; dolu bir araca aynı tarihleri ver → kırmızı uyarı.
-5. Aynı kaydı POST ile zorla → sunucu reddeder (çakışma kontrolü).
-6. **Markalar/Kategoriler/Müşteriler** CRUD → silme engelleri (ilişkili kayıt varsa).
-7. Çıkış → korumalı sayfaya erişim engeli.
+## 12. Sunum
 
-## 10. GitHub'a yükleme
+- 5 dakikalık akış: `docs/DEMO-5DK.md`
+- Soru-cevap: `docs/SUNUM-NOTLARI.md`
+- Şartname eşlemesi: `docs/KONTROL-LISTESI.md`
 
-- `.gitignore` hazır (`bin/`, `obj/`, `.vs/`, `appsettings.*.local.json`, `.env`).
-- **Sır yok:** bağlantı dizesi LocalDB/Trusted_Connection (parolasız); yönetici şifresi kod içinde tutulmaz, ortam değişkeni/seed ayarı ile verilir.
-- Yüklemeden önce kontrol:
-  ```bash
-  grep -rniE "password=|pwd=|apikey|secret" --include=*.cs --include=*.json . | grep -v "PasswordHash" | grep -v "AdminPassword"
-  ```
-- Önerilen: public repo + `db/01_create_database.sql` + bu README.
+## 13. Bilinen sınırlar (bilinçli)
 
-## 11. Bilinen sınırlar (bilinçli)
-
-- Bu aşamada **ASP.NET Identity, SignalR ve kapsamlı müşteri arayüzü** kapsam dışı (final gereksinimleri).
-- Görsel yükleme URL ile yapılır (dosya yükleme finalde).
-- Loglama/audit, sayfalama ve rol yönetimi ekranı finalde eklenebilir.
+- Görsel yükleme dosya olarak değil URL ile yapılır (seed'de yerel SVG'ler). Dosya yükleme eklenmedi.
+- Demo kuralı: `admin/admin` her açılışta geçerlidir; panelden değiştirilen admin şifresi bir sonraki açılışta geri alınır.
+- E-posta doğrulama / şifre sıfırlama akışı yoktur (ders kapsamı).
+- SignalR bildirim listesi bellek içidir; restart'ta sıfırlanır. Ölçek için Redis backplane gerekir (bu projede yok).
+- InMemory modu yalnız test/demo içindir; `UseInMemory` varsayılanı `false`'tur.

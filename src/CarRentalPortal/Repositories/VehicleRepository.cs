@@ -4,13 +4,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CarRentalPortal.Repositories;
 
-public class VehicleRepository : Repository<Vehicle>, IVehicleRepository
+public class VehicleRepository : GenericRepository<Vehicle>
 {
     public VehicleRepository(AppDbContext context) : base(context) { }
 
     public async Task<List<Vehicle>> SearchAsync(string? search, int? brandId, VehicleStatus? status)
     {
-        var q = Set.AsNoTracking().Include(v => v.Brand).Include(v => v.Category).AsQueryable();
+        var q = _context.Set<Vehicle>().AsNoTracking().Include(v => v.Brand).Include(v => v.Category).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -26,9 +26,9 @@ public class VehicleRepository : Repository<Vehicle>, IVehicleRepository
     }
 
     public Task<Vehicle?> GetDetailsAsync(int id) =>
-        Set.AsNoTracking().Include(v => v.Brand).Include(v => v.Category)
+        _context.Set<Vehicle>().AsNoTracking().Include(v => v.Brand).Include(v => v.Category)
            .FirstOrDefaultAsync(v => v.Id == id);
 
     public Task<int> CountAsync(VehicleStatus? status = null) =>
-        status.HasValue ? Set.CountAsync(v => v.Status == status.Value) : Set.CountAsync();
+        status.HasValue ? _context.Set<Vehicle>().CountAsync(v => v.Status == status.Value) : _context.Set<Vehicle>().CountAsync();
 }

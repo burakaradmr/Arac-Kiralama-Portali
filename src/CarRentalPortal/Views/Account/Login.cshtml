@@ -1,7 +1,7 @@
 @model LoginViewModel
 @{
     Layout = "_AuthLayout";
-    ViewData["Title"] = "Yönetici girişi";
+    ViewData["Title"] = "Giriş yap";
 }
 <div class="container">
     <div class="row justify-content-center">
@@ -13,7 +13,7 @@
                             <h1 class="h4 text-gray-900 mb-4">
                                 <i class="fas fa-car text-primary mr-2"></i>Araç Kiralama
                             </h1>
-                            <p class="small text-gray-600 mb-4">Yönetici paneline giriş yapın</p>
+                            <p class="small text-gray-600 mb-4">Hesabınıza giriş yapın</p>
                         </div>
 
                         <form asp-action="Login" method="post" class="user">
@@ -44,7 +44,12 @@
 
                         <hr />
                         <div class="text-center small text-gray-600">
-                            Bu panel yalnızca yetkili yöneticiler içindir.
+                            Hesabın yok mu? <a asp-action="Register">Kayıt ol</a>
+                        </div>
+                        <div class="text-center mt-2">
+                            <a asp-controller="Home" asp-action="Index" class="small text-gray-600">
+                                <i class="fas fa-arrow-left mr-1"></i>Ana sayfaya dön
+                            </a>
                         </div>
                     </div>
                 </div>

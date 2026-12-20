@@ -18,6 +18,10 @@ public class Customer
     [StringLength(30)]
     public string? LicenseNo { get; set; }
 
+    /// <summary>Bu müşteri kaydını oluşturan üyelik hesabı (müşteri kendi rezervasyonlarını görür).</summary>
+    public int? AppUserId { get; set; }
+    public AppUser? AppUser { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<Rental> Rentals { get; set; } = new List<Rental>();

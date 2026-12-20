@@ -1,3 +1,4 @@
+using AutoMapper;
 using CarRentalPortal.Models;
 using CarRentalPortal.Repositories;
 using CarRentalPortal.ViewModels;
@@ -6,16 +7,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CarRentalPortal.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class CustomersController : Controller
 {
-    private readonly ICustomerRepository _customers;
-    private readonly IRentalRepository _rentals;
+    private readonly CustomerRepository _customers;
+    private readonly RentalRepository _rentals;
+    private readonly IMapper _mapper;
 
-    public CustomersController(ICustomerRepository customers, IRentalRepository rentals)
+    public CustomersController(CustomerRepository customers, RentalRepository rentals, IMapper mapper)
     {
         _customers = customers;
         _rentals = rentals;
+        _mapper = mapper;
     }
 
     public async Task<IActionResult> Index(string? search)
@@ -44,14 +47,12 @@ public class CustomersController : Controller
     {
         if (!ModelState.IsValid) return View(vm);
 
-        await _customers.AddAsync(new Customer
-        {
-            FullName = vm.FullName.Trim(),
-            Email = vm.Email.Trim(),
-            Phone = vm.Phone.Trim(),
-            LicenseNo = vm.LicenseNo?.Trim()
-        });
-        await _customers.SaveAsync();
+        vm.FullName = vm.FullName.Trim();
+        vm.Email = vm.Email.Trim();
+        vm.Phone = vm.Phone.Trim();
+        vm.LicenseNo = vm.LicenseNo?.Trim();
+        var customer = _mapper.Map<Customer>(vm);
+        await _customers.AddAsync(customer);
         TempData["Success"] = "Müşteri eklendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -62,10 +63,7 @@ public class CustomersController : Controller
         var c = await _customers.GetByIdAsync(id);
         if (c is null) return NotFound();
 
-        return View(new CustomerFormViewModel
-        {
-            Id = c.Id, FullName = c.FullName, Email = c.Email, Phone = c.Phone, LicenseNo = c.LicenseNo
-        });
+        return View(_mapper.Map<CustomerFormViewModel>(c));
     }
 
     [HttpPost]
@@ -76,12 +74,12 @@ public class CustomersController : Controller
         if (c is null) return NotFound();
         if (!ModelState.IsValid) return View(vm);
 
-        c.FullName = vm.FullName.Trim();
-        c.Email = vm.Email.Trim();
-        c.Phone = vm.Phone.Trim();
-        c.LicenseNo = vm.LicenseNo?.Trim();
-        _customers.Update(c);
-        await _customers.SaveAsync();
+        vm.FullName = vm.FullName.Trim();
+        vm.Email = vm.Email.Trim();
+        vm.Phone = vm.Phone.Trim();
+        vm.LicenseNo = vm.LicenseNo?.Trim();
+        _mapper.Map(vm, c);
+        await _customers.UpdateAsync(c);
         TempData["Success"] = "Müşteri güncellendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -93,14 +91,13 @@ public class CustomersController : Controller
         var c = await _customers.GetByIdAsync(id);
         if (c is null) return NotFound();
 
-        if ((await _rentals.FindAsync(r => r.CustomerId == id)).Any())
+        if (_rentals.Where(r => r.CustomerId == id).Any())
         {
             TempData["Error"] = "Müşterinin kiralama kaydı var, silinemez.";
             return RedirectToAction(nameof(Index));
         }
 
-        _customers.Remove(c);
-        await _customers.SaveAsync();
+        await _customers.DeleteAsync(c.Id);
         TempData["Success"] = "Müşteri silindi.";
         return RedirectToAction(nameof(Index));
     }

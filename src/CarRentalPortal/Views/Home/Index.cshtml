@@ -1,0 +1,112 @@
+@model HomeViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Ana Sayfa";
+}
+<section class="hero">
+    <div class="container py-5">
+        <div class="row align-items-center">
+            <div class="col-lg-6 text-white mb-4 mb-lg-0">
+                <span class="badge badge-light badge-pill mb-3 px-3 py-2 text-primary font-weight-bold">Hızlı · Şeffaf · Kolay</span>
+                <h1 class="display-4 font-weight-bold mb-3">Yolculuğunuz<br />burada başlıyor.</h1>
+                <p class="lead mb-4 hero-lead">
+                    Bütçenize uygun aracı seçin, tarihleri belirleyin; kiralama talebinizi saniyeler içinde gönderin.
+                    Uygunluk ve toplam tutar anında karşınızda.
+                </p>
+                <div class="d-flex">
+                    <div class="mr-4">
+                        <div class="h3 font-weight-bold mb-0">@Model.VehicleCount</div>
+                        <div class="small text-uppercase hero-stat">Araç</div>
+                    </div>
+                    <div class="mr-4">
+                        <div class="h3 font-weight-bold mb-0">@Model.BrandCount</div>
+                        <div class="small text-uppercase hero-stat">Marka</div>
+                    </div>
+                    <div>
+                        <div class="h3 font-weight-bold mb-0">@Model.CategoryCount</div>
+                        <div class="small text-uppercase hero-stat">Kategori</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5 offset-lg-1">
+                <div class="card border-0 shadow-lg search-card">
+                    <div class="card-body p-4">
+                        <h2 class="h5 font-weight-bold mb-1">Müsait araç ara</h2>
+                        <p class="small text-muted mb-3">Tarihleri seçin, size uygun araçları listeleyelim.</p>
+                        <form asp-controller="Catalog" asp-action="Index" method="get">
+                            <div class="form-group">
+                                <label class="small font-weight-bold" for="homeStart">Alış tarihi</label>
+                                <input id="homeStart" name="start" type="date" class="form-control"
+                                       min="@DateTime.Today.ToString("yyyy-MM-dd")" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="form-group">
+                                <label class="small font-weight-bold" for="homeEnd">İade tarihi</label>
+                                <input id="homeEnd" name="end" type="date" class="form-control"
+                                       min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" value="@DateTime.Today.AddDays(3).ToString("yyyy-MM-dd")" />
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg btn-block">
+                                Araçları göster <i class="fas fa-arrow-right ml-1"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container py-5">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h2 class="h3 font-weight-bold mb-1">Öne çıkan araçlar</h2>
+            <p class="text-muted mb-0">Şu an müsait olanlardan seçmeler</p>
+        </div>
+        <a asp-controller="Catalog" asp-action="Index" class="btn btn-outline-primary btn-sm">
+            Tümünü gör <i class="fas fa-arrow-right ml-1"></i>
+        </a>
+    </div>
+
+    @if (Model.Featured.Any())
+    {
+        <div class="row">
+            @foreach (var item in Model.Featured)
+            {
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <partial name="_VehicleCard" model="item" />
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">Şu an müsait araç bulunmuyor; lütfen daha sonra tekrar kontrol edin.</div>
+    }
+</section>
+
+<section class="bg-white border-top py-5">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-4 mb-4">
+                <div class="step-icon mb-3"><i class="fas fa-car"></i></div>
+                <h5 class="font-weight-bold">1. Aracını seç</h5>
+                <p class="text-muted small mb-0">Vitrinde marka, kategori ve tarihe göre filtrelenen araçlara göz at.</p>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="step-icon mb-3"><i class="fas fa-calendar-alt"></i></div>
+                <h5 class="font-weight-bold">2. Tarihleri belirle</h5>
+                <p class="text-muted small mb-0">Uygunluk ve toplam tutar anında hesaplanır; çakışan tarih seçilemez.</p>
+            </div>
+            <div class="col-md-4 mb-4">
+                <div class="step-icon mb-3"><i class="fas fa-paper-plane"></i></div>
+                <h5 class="font-weight-bold">3. Talebi gönder</h5>
+                <p class="text-muted small mb-0">Talebin yönetici panelinde anında bildirim olarak düşer; onayı buradan takip et.</p>
+            </div>
+        </div>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <div class="text-center mt-2">
+                <a asp-controller="Account" asp-action="Register" class="btn btn-primary px-4">Hemen ücretsiz kayıt ol</a>
+            </div>
+        }
+    </div>
+</section>

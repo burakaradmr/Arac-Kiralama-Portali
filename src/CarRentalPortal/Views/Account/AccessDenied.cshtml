@@ -1,6 +1,7 @@
 @{
     Layout = "_AuthLayout";
     ViewData["Title"] = "Erişim reddedildi";
+    var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
 }
 <div class="container">
     <div class="row justify-content-center">
@@ -9,7 +10,14 @@
                 <div class="card-body p-5 text-center">
                     <h1 class="h4 text-gray-900 mb-3"><i class="fas fa-lock text-danger mr-2"></i>Erişim reddedildi</h1>
                     <p class="small text-gray-600">Bu sayfaya erişim yetkiniz yok.</p>
-                    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary btn-user btn-block">Panele dön</a>
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary btn-user btn-block">Panele dön</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-user btn-block">Ana sayfaya dön</a>
+                    }
                 </div>
             </div>
         </div>

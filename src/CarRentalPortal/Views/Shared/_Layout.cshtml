@@ -61,6 +61,11 @@
         </li>
 
         <div class="sidebar-heading">Sistem</div>
+        <li class="nav-item @Active("users")">
+            <a class="nav-link" asp-controller="Users" asp-action="Index">
+                <i class="fas fa-fw fa-user-shield"></i><span>Kullanıcılar &amp; Roller</span>
+            </a>
+        </li>
         <li class="nav-item @Active("database")">
             <a class="nav-link" asp-controller="Database" asp-action="Index">
                 <i class="fas fa-fw fa-database"></i><span>Veritabanı</span>
@@ -80,6 +85,22 @@
                     <i class="fa fa-bars"></i>
                 </button>
                 <ul class="navbar-nav ml-auto">
+                    <li class="nav-item dropdown no-arrow mx-1">
+                        <a class="nav-link dropdown-toggle" href="#" id="bellDropdown" role="button"
+                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-bell fa-fw"></i>
+                            <span id="notifBadge" class="badge badge-danger badge-counter d-none">0</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right dropdown-list shadow animated--grow-in"
+                             aria-labelledby="bellDropdown">
+                            <h6 class="dropdown-header">Bildirimler</h6>
+                            <div id="notifList" class="px-2" style="max-height:320px;overflow:auto">
+                                <p class="text-gray-500 small mb-0">Henüz bildirim yok.</p>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item text-center small text-gray-500" href="#" id="notifReadAll">Tümünü okundu say</a>
+                        </div>
+                    </li>
                     <li class="nav-item dropdown no-arrow">
                         <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button"
                            data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -143,12 +164,15 @@
 </div>
 
 <a class="scroll-to-top rounded" href="#page-top"><i class="fas fa-angle-up"></i></a>
+<div id="toastArea" style="position:fixed;top:70px;right:20px;z-index:2000;max-width:320px"></div>
 
 @Html.AntiForgeryToken()
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/sb-admin-2/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="~/lib/sb-admin-2/vendor/jquery-easing/jquery.easing.min.js"></script>
 <script src="~/lib/sb-admin-2/js/sb-admin-2.min.js"></script>
+<script src="~/lib/signalr/signalr.min.js"></script>
+<script src="~/js/notifications.js" asp-append-version="true"></script>
 <script src="~/js/admin.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>

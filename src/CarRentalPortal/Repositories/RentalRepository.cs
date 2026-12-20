@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CarRentalPortal.Repositories;
 
-public class RentalRepository : Repository<Rental>, IRentalRepository
+public class RentalRepository : GenericRepository<Rental>
 {
     public RentalRepository(AppDbContext context) : base(context) { }
 
@@ -18,7 +18,7 @@ public class RentalRepository : Repository<Rental>, IRentalRepository
         var e = end.Date;
         if (e <= s) return false;
 
-        var clash = await Set.AsNoTracking().AnyAsync(r =>
+        var clash = await _context.Set<Rental>().AsNoTracking().AnyAsync(r =>
             r.VehicleId == vehicleId &&
             r.Status != RentalStatus.Cancelled &&
             r.Status != RentalStatus.Completed &&
@@ -30,7 +30,7 @@ public class RentalRepository : Repository<Rental>, IRentalRepository
 
     public async Task<List<Rental>> SearchAsync(string? search, RentalStatus? status)
     {
-        var q = Set.AsNoTracking()
+        var q = _context.Set<Rental>().AsNoTracking()
             .Include(r => r.Vehicle).ThenInclude(v => v!.Brand)
             .Include(r => r.Customer)
             .AsQueryable();
@@ -47,15 +47,23 @@ public class RentalRepository : Repository<Rental>, IRentalRepository
     }
 
     public Task<Rental?> GetDetailsAsync(int id) =>
-        Set.AsNoTracking()
+        _context.Set<Rental>().AsNoTracking()
             .Include(r => r.Vehicle).ThenInclude(v => v!.Brand)
             .Include(r => r.Customer)
             .FirstOrDefaultAsync(r => r.Id == id);
 
+    /// <summary>Bir müşterinin tüm kiralamaları (müşteri "Rezervasyonlarım" ekranı).</summary>
+    public Task<List<Rental>> GetByCustomerAsync(int customerId) =>
+        _context.Set<Rental>().AsNoTracking()
+            .Include(r => r.Vehicle).ThenInclude(v => v!.Brand)
+            .Where(r => r.CustomerId == customerId)
+            .OrderByDescending(r => r.StartDate)
+            .ToListAsync();
+
     public async Task<decimal> TotalRevenueAsync() =>
-        await Set.Where(r => r.Status != RentalStatus.Cancelled)
+        await _context.Set<Rental>().Where(r => r.Status != RentalStatus.Cancelled)
                  .SumAsync(r => (decimal?)r.TotalPrice) ?? 0m;
 
     public Task<int> CountAsync(RentalStatus? status = null) =>
-        status.HasValue ? Set.CountAsync(r => r.Status == status.Value) : Set.CountAsync();
+        status.HasValue ? _context.Set<Rental>().CountAsync(r => r.Status == status.Value) : _context.Set<Rental>().CountAsync();
 }

@@ -1,8 +1,11 @@
 using CarRentalPortal.Data;
+using CarRentalPortal.Hubs;
+using CarRentalPortal.Models;
 using CarRentalPortal.Repositories;
 using CarRentalPortal.Services;
 using System.Globalization;
-using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Reflection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -21,29 +24,43 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
-builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
-builder.Services.AddScoped<IRentalRepository, RentalRepository>();
-builder.Services.AddScoped<IBrandRepository, BrandRepository>();
-builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
-builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
-builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<IPasswordService, PasswordService>();
+builder.Services.AddScoped(typeof(GenericRepository<>));
+builder.Services.AddScoped<VehicleRepository>();
+builder.Services.AddScoped<RentalRepository>();
+builder.Services.AddScoped<BrandRepository>();
+builder.Services.AddScoped<CategoryRepository>();
+builder.Services.AddScoped<CustomerRepository>();
 builder.Services.AddScoped<DatabaseInfoService>();
+builder.Services.AddScoped<BookingService>();
+builder.Services.AddSingleton<NotificationFeed>();
+builder.Services.AddScoped<NotificationPublisher>();
 
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
+// ASP.NET Identity: üyelik + rol yönetimi (Admin / User roller)
+builder.Services.AddIdentity<AppUser, IdentityRole<int>>(options =>
     {
-        options.LoginPath = "/Account/Login";
-        options.AccessDeniedPath = "/Account/AccessDenied";
-        options.ExpireTimeSpan = TimeSpan.FromHours(2);
-        options.SlidingExpiration = true;
-        options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.Name = "CarRentalPortal.Auth";
-        // Tünel/proxy arkasında HTTPS algılanınca çerez Secure olarak işaretlenir
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-    });
+        // Demo kuralı: admin/admin girişi çalışsın; şifre kuralları gevşek tutulur
+        options.Password.RequiredLength = 5;
+        options.Password.RequireDigit = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.User.RequireUniqueEmail = false;
+    })
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
+    options.ExpireTimeSpan = TimeSpan.FromHours(2);
+    options.SlidingExpiration = true;
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.Name = "CarRentalPortal.Auth";
+    // Tünel/proxy arkasında HTTPS algılanınca çerez Secure olarak işaretlenir
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
 
 // Cloudflare Tunnel / ters proxy arkasında gerçek istemci IP'si ve şeması
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -69,6 +86,10 @@ builder.Services.AddRateLimiter(options =>
 });
 
 builder.Services.AddControllersWithViews();
+// SignalR: yönetici paneline canlı bildirim (yeni üye / kiralama talebi / araç durumu)
+builder.Services.AddSignalR();
+// AutoMapper — hocanın kaydıyla aynı: AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly())
+builder.Services.AddAutoMapper(cfg => { }, Assembly.GetExecutingAssembly());
 
 var app = builder.Build();
 
@@ -104,13 +125,15 @@ app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Dashboard}/{action=Index}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+app.MapHub<NotificationHub>("/notificationHub");
 
 // Veritabanini hazirla (migration + seed)
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var passwords = scope.ServiceProvider.GetRequiredService<IPasswordService>();
+    var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+    var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
     var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
     try
@@ -119,7 +142,7 @@ using (var scope = app.Services.CreateScope())
         {
             await db.Database.MigrateAsync();
         }
-        await DataSeeder.SeedAsync(db, passwords, builder.Configuration, logger);
+        await DataSeeder.SeedAsync(db, userManager, roleManager, builder.Configuration, logger);
     }
     catch (Exception ex)
     {

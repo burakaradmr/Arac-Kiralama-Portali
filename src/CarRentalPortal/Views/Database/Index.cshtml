@@ -3,6 +3,11 @@
     ViewData["Title"] = "Veritabanı";
 }
 
+@if (!string.IsNullOrEmpty(Model.Notice))
+{
+    <div class="alert alert-info"><i class="fas fa-info-circle mr-2"></i>@Model.Notice</div>
+}
+
 <div class="row">
     <div class="col-xl-4 col-md-6 mb-4">
         <div class="card border-left-primary shadow h-100 py-2">

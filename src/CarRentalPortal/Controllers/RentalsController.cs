@@ -1,23 +1,32 @@
+using AutoMapper;
 using CarRentalPortal.Models;
 using CarRentalPortal.Repositories;
+using CarRentalPortal.Services;
 using CarRentalPortal.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CarRentalPortal.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class RentalsController : Controller
 {
-    private readonly IRentalRepository _rentals;
-    private readonly IVehicleRepository _vehicles;
-    private readonly ICustomerRepository _customers;
+    private readonly RentalRepository _rentals;
+    private readonly VehicleRepository _vehicles;
+    private readonly CustomerRepository _customers;
+    private readonly BookingService _booking;
+    private readonly NotificationPublisher _notify;
+    private readonly IMapper _mapper;
 
-    public RentalsController(IRentalRepository rentals, IVehicleRepository vehicles, ICustomerRepository customers)
+    public RentalsController(RentalRepository rentals, VehicleRepository vehicles, CustomerRepository customers,
+        BookingService booking, NotificationPublisher notify, IMapper mapper)
     {
         _rentals = rentals;
         _vehicles = vehicles;
         _customers = customers;
+        _booking = booking;
+        _notify = notify;
+        _mapper = mapper;
     }
 
     public async Task<IActionResult> Index(string? search, RentalStatus? status)
@@ -27,17 +36,7 @@ public class RentalsController : Controller
 
         var vm = new RentalListViewModel
         {
-            Items = items.Select(r => new RentalRowViewModel
-            {
-                Id = r.Id,
-                Vehicle = $"{r.Vehicle?.Brand?.Name} {r.Vehicle?.Model}",
-                Plate = r.Vehicle?.Plate ?? "-",
-                Customer = r.Customer?.FullName ?? "-",
-                StartDate = r.StartDate,
-                EndDate = r.EndDate,
-                TotalPrice = r.TotalPrice,
-                Status = r.StatusText
-            }).ToList(),
+            Items = _mapper.Map<List<RentalRowViewModel>>(items),
             Status = status,
             Search = search,
             TotalCount = all.Count,
@@ -67,24 +66,21 @@ public class RentalsController : Controller
         if (vehicle is null) return NotFound();
 
         var days = Math.Max(1, (vm.EndDate.Date - vm.StartDate.Date).Days);
-        var rental = new Rental
-        {
-            VehicleId = vm.VehicleId,
-            CustomerId = vm.CustomerId,
-            StartDate = vm.StartDate.Date,
-            EndDate = vm.EndDate.Date,
-            Status = vm.Status,
-            Notes = vm.Notes,
-            TotalPrice = days * vehicle.DailyPrice
-        };
+        var rental = _mapper.Map<Rental>(vm);
+        rental.StartDate = vm.StartDate.Date;
+        rental.EndDate = vm.EndDate.Date;
+        rental.TotalPrice = days * vehicle.DailyPrice;
 
         await _rentals.AddAsync(rental);
 
         if (vm.Status == RentalStatus.Active || vm.StartDate.Date <= DateTime.Today && vm.Status != RentalStatus.Cancelled)
             vehicle.Status = VehicleStatus.Rented;
 
-        _vehicles.Update(vehicle);
-        await _rentals.SaveAsync();
+        await _vehicles.UpdateAsync(vehicle);
+
+        await _notify.PublishAsync("Yeni kiralama",
+            $"{rental.StartDate:dd.MM.yyyy}–{rental.EndDate:dd.MM.yyyy} · {rental.TotalPrice:C2} · #{rental.Id}",
+            "/Rentals", "request");
 
         TempData["Success"] = $"Kiralama oluşturuldu. Toplam: {rental.TotalPrice:C2}";
         return RedirectToAction(nameof(Index));
@@ -96,17 +92,8 @@ public class RentalsController : Controller
         var r = await _rentals.GetByIdAsync(id);
         if (r is null) return NotFound();
 
-        return View(await BuildFormAsync(new RentalFormViewModel
-        {
-            Id = r.Id,
-            VehicleId = r.VehicleId,
-            CustomerId = r.CustomerId,
-            StartDate = r.StartDate,
-            EndDate = r.EndDate,
-            Status = r.Status,
-            Notes = r.Notes,
-            TotalPrice = r.TotalPrice
-        }));
+        var vm = _mapper.Map<RentalFormViewModel>(r);
+        return View(await BuildFormAsync(vm));
     }
 
     [HttpPost]
@@ -123,16 +110,12 @@ public class RentalsController : Controller
         var vehicle = await _vehicles.GetByIdAsync(vm.VehicleId);
         var days = Math.Max(1, (vm.EndDate.Date - vm.StartDate.Date).Days);
 
-        r.VehicleId = vm.VehicleId;
-        r.CustomerId = vm.CustomerId;
+        _mapper.Map(vm, r);
         r.StartDate = vm.StartDate.Date;
         r.EndDate = vm.EndDate.Date;
-        r.Status = vm.Status;
-        r.Notes = vm.Notes;
         r.TotalPrice = days * (vehicle?.DailyPrice ?? 0);
 
-        _rentals.Update(r);
-        await _rentals.SaveAsync();
+        await _rentals.UpdateAsync(r);
         TempData["Success"] = "Kiralama güncellendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -145,16 +128,15 @@ public class RentalsController : Controller
         if (r is null) return NotFound();
 
         r.Status = RentalStatus.Cancelled;
-        _rentals.Update(r);
+        await _rentals.UpdateAsync(r);
 
         var v = await _vehicles.GetByIdAsync(r.VehicleId);
         if (v is not null && v.Status == VehicleStatus.Rented)
         {
             v.Status = VehicleStatus.Available;
-            _vehicles.Update(v);
+            await _vehicles.UpdateAsync(v);
         }
-
-        await _rentals.SaveAsync();
+        await _notify.PublishAsync("Kiralama iptal edildi", $"#{r.Id} numaralı kiralama iptal edildi.", "/Rentals", "warning");
         TempData["Success"] = "Kiralama iptal edildi, araç müsait duruma alındı.";
         return RedirectToAction(nameof(Index));
     }
@@ -166,71 +148,34 @@ public class RentalsController : Controller
         var r = await _rentals.GetByIdAsync(id);
         if (r is null) return NotFound();
 
-        _rentals.Remove(r);
-        await _rentals.SaveAsync();
+        await _rentals.DeleteAsync(id);
         TempData["Success"] = "Kiralama silindi.";
         return RedirectToAction(nameof(Index));
     }
 
-    /// <summary>AJAX: seçilen araç + tarih aralığı için müsaitlik ve fiyat döner.</summary>
+    /// <summary>AJAX: seçilen araç + tarih aralığı için müsaitlik ve fiyat döner (kural: BookingService).</summary>
     [HttpGet]
     public async Task<IActionResult> CheckAvailability(int vehicleId, DateTime start, DateTime end, int? rentalId)
     {
-        var vehicle = await _vehicles.GetByIdAsync(vehicleId);
-        if (vehicle is null)
-            return Json(new AvailabilityResultViewModel { Message = "Araç seçilmedi." });
-
-        var days = Math.Max(0, (end.Date - start.Date).Days);
-        if (days <= 0)
-            return Json(new AvailabilityResultViewModel { Available = false, Days = 0, Message = "Bitiş tarihi başlangıçtan sonra olmalı." });
-
-        // AJAX ve sunucu tarafı aynı kuralı kullanır: bakımdaki araç kiralanamaz.
-        var usable = await VehicleUsableAsync(vehicleId);
-        if (!usable.Ok)
-            return Json(new AvailabilityResultViewModel { Available = false, Days = days, Message = usable.Message });
-
-        var free = await _rentals.IsVehicleAvailableAsync(vehicleId, start, end, rentalId);
-
+        var check = await _booking.CheckAsync(vehicleId, start, end, rentalId);
         return Json(new AvailabilityResultViewModel
         {
-            Available = free,
-            Days = days,
-            TotalPrice = days * vehicle.DailyPrice,
-            Message = free ? "Bu tarihlerde müsait." : "Bu tarihlerde başka bir kiralama var."
+            Available = check.Ok,
+            Days = check.Days,
+            TotalPrice = check.TotalPrice,
+            Message = check.Message
         });
     }
 
     private async Task ValidateRentalAsync(RentalFormViewModel vm, int? excludeId)
     {
-        if (vm.EndDate.Date <= vm.StartDate.Date)
-            ModelState.AddModelError(nameof(vm.EndDate), "Bitiş tarihi başlangıçtan sonra olmalı.");
+        var check = await _booking.CheckAsync(vm.VehicleId, vm.StartDate, vm.EndDate, excludeId);
+        if (check.Ok) return;
 
-        if (vm.StartDate.Date < DateTime.Today)
-            ModelState.AddModelError(nameof(vm.StartDate), "Geçmiş tarih seçilemez.");
-
-        // Bakımdaki araç rezerve edilemez (AJAX ile aynı kural).
-        var usable = await VehicleUsableAsync(vm.VehicleId);
-        if (!usable.Ok)
-        {
-            ModelState.AddModelError(nameof(vm.VehicleId), usable.Message);
-            return;
-        }
-
-        if (ModelState.IsValid && !await _rentals.IsVehicleAvailableAsync(vm.VehicleId, vm.StartDate, vm.EndDate, excludeId))
-            ModelState.AddModelError(string.Empty, "Seçilen araç bu tarih aralığında dolu.");
-    }
-
-    /// <summary>Aracın kiralanabilir olup olmadığını tek yerden belirler (AJAX + POST aynı kural).</summary>
-    private async Task<(bool Ok, string Message)> VehicleUsableAsync(int vehicleId)
-    {
-        var vehicle = await _vehicles.GetByIdAsync(vehicleId);
-        if (vehicle is null)
-            return (false, "Araç seçilmedi.");
-
-        if (vehicle.Status == VehicleStatus.Maintenance)
-            return (false, "Araç bakımda olduğu için kiralanamaz.");
-
-        return (true, string.Empty);
+        if (!string.IsNullOrEmpty(check.Field))
+            ModelState.AddModelError(check.Field, check.Message);
+        else
+            ModelState.AddModelError(string.Empty, check.Message);
     }
 
     private async Task<RentalFormViewModel> BuildFormAsync(RentalFormViewModel vm)

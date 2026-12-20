@@ -8,6 +8,7 @@ public class DatabaseOverviewViewModel
     public string DataSource { get; set; } = "-";
     public List<DbTableInfoViewModel> Tables { get; set; } = new();
     public List<string> Migrations { get; set; } = new();
+    public string? Notice { get; set; }
     public long TotalRows => Tables.Sum(t => t.RowCount);
 }
 

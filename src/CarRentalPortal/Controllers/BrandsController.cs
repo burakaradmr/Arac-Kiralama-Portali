@@ -1,3 +1,4 @@
+using AutoMapper;
 using CarRentalPortal.Models;
 using CarRentalPortal.Repositories;
 using CarRentalPortal.ViewModels;
@@ -6,16 +7,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CarRentalPortal.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class BrandsController : Controller
 {
-    private readonly IBrandRepository _brands;
-    private readonly IVehicleRepository _vehicles;
+    private readonly BrandRepository _brands;
+    private readonly VehicleRepository _vehicles;
+    private readonly IMapper _mapper;
 
-    public BrandsController(IBrandRepository brands, IVehicleRepository vehicles)
+    public BrandsController(BrandRepository brands, VehicleRepository vehicles, IMapper mapper)
     {
         _brands = brands;
         _vehicles = vehicles;
+        _mapper = mapper;
     }
 
     public async Task<IActionResult> Index() => View(await _brands.GetAllAsync());
@@ -28,8 +31,10 @@ public class BrandsController : Controller
     public async Task<IActionResult> Create(BrandFormViewModel vm)
     {
         if (!ModelState.IsValid) return View(vm);
-        await _brands.AddAsync(new Brand { Name = vm.Name.Trim(), Country = vm.Country?.Trim() });
-        await _brands.SaveAsync();
+        vm.Name = vm.Name.Trim();
+        vm.Country = vm.Country?.Trim();
+        var brand = _mapper.Map<Brand>(vm);
+        await _brands.AddAsync(brand);
         TempData["Success"] = "Marka eklendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -39,7 +44,7 @@ public class BrandsController : Controller
     {
         var b = await _brands.GetByIdAsync(id);
         if (b is null) return NotFound();
-        return View(new BrandFormViewModel { Id = b.Id, Name = b.Name, Country = b.Country });
+        return View(_mapper.Map<BrandFormViewModel>(b));
     }
 
     [HttpPost]
@@ -50,10 +55,10 @@ public class BrandsController : Controller
         if (b is null) return NotFound();
         if (!ModelState.IsValid) return View(vm);
 
-        b.Name = vm.Name.Trim();
-        b.Country = vm.Country?.Trim();
-        _brands.Update(b);
-        await _brands.SaveAsync();
+        vm.Name = vm.Name.Trim();
+        vm.Country = vm.Country?.Trim();
+        _mapper.Map(vm, b);
+        await _brands.UpdateAsync(b);
         TempData["Success"] = "Marka güncellendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -65,14 +70,13 @@ public class BrandsController : Controller
         var b = await _brands.GetByIdAsync(id);
         if (b is null) return NotFound();
 
-        if ((await _vehicles.FindAsync(v => v.BrandId == id)).Any())
+        if (_vehicles.Where(v => v.BrandId == id).Any())
         {
             TempData["Error"] = "Bu markaya bağlı araçlar var.";
             return RedirectToAction(nameof(Index));
         }
 
-        _brands.Remove(b);
-        await _brands.SaveAsync();
+        await _brands.DeleteAsync(b.Id);
         TempData["Success"] = "Marka silindi.";
         return RedirectToAction(nameof(Index));
     }

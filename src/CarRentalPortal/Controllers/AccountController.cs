@@ -1,10 +1,8 @@
-using System.Security.Claims;
-using CarRentalPortal.Repositories;
+using CarRentalPortal.Models;
 using CarRentalPortal.Services;
 using CarRentalPortal.ViewModels;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -12,13 +10,15 @@ namespace CarRentalPortal.Controllers;
 
 public class AccountController : Controller
 {
-    private readonly IUserRepository _users;
-    private readonly IPasswordService _passwords;
+    private readonly SignInManager<AppUser> _signIn;
+    private readonly UserManager<AppUser> _users;
+    private readonly NotificationPublisher _notify;
 
-    public AccountController(IUserRepository users, IPasswordService passwords)
+    public AccountController(SignInManager<AppUser> signIn, UserManager<AppUser> users, NotificationPublisher notify)
     {
+        _signIn = signIn;
         _users = users;
-        _passwords = passwords;
+        _notify = notify;
     }
 
     [AllowAnonymous]
@@ -26,7 +26,9 @@ public class AccountController : Controller
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-            return RedirectToAction("Index", "Dashboard");
+            return User.IsInRole("Admin")
+                ? RedirectToAction("Index", "Dashboard")
+                : RedirectToAction("Index", "Home");
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
@@ -39,36 +41,67 @@ public class AccountController : Controller
     {
         if (!ModelState.IsValid) return View(model);
 
-        var user = await _users.GetByUsernameAsync(model.Username.Trim());
-
-        if (user is null || !user.IsActive || !_passwords.Verify(user.PasswordHash, model.Password))
+        var user = await _users.FindByNameAsync(model.Username.Trim());
+        if (user is null || !user.IsActive)
         {
             ModelState.AddModelError(string.Empty, "Kullanıcı adı veya şifre hatalı.");
             return View(model);
         }
 
-        var claims = new List<Claim>
+        var result = await _signIn.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: false);
+        if (!result.Succeeded)
         {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.Username),
-            new(ClaimTypes.GivenName, user.FullName),
-            new(ClaimTypes.Role, user.Role)
-        };
-
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity),
-            new AuthenticationProperties
-            {
-                IsPersistent = model.RememberMe,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddHours(model.RememberMe ? 24 * 7 : 2)
-            });
+            ModelState.AddModelError(string.Empty, "Kullanıcı adı veya şifre hatalı.");
+            return View(model);
+        }
 
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return Redirect(model.ReturnUrl);
 
-        return RedirectToAction("Index", "Dashboard");
+        return await _users.IsInRoleAsync(user, "Admin")
+            ? RedirectToAction("Index", "Dashboard")
+            : RedirectToAction("Index", "Home");
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult Register()
+    {
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction("Index", "Home");
+
+        return View(new RegisterViewModel());
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("login")]
+    public async Task<IActionResult> Register(RegisterViewModel model)
+    {
+        if (!ModelState.IsValid) return View(model);
+
+        var user = new AppUser
+        {
+            UserName = model.Username.Trim(),
+            FullName = model.FullName.Trim(),
+            Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim(),
+            EmailConfirmed = true,
+            IsActive = true
+        };
+
+        var result = await _users.CreateAsync(user, model.Password);
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+                ModelState.AddModelError(string.Empty, TranslateIdentityError(error));
+            return View(model);
+        }
+
+        await _users.AddToRoleAsync(user, "User");
+        await _notify.PublishAsync("Yeni üye", $"{user.FullName} (@{user.UserName}) kayıt oldu.", "/Users", "user");
+        await _signIn.SignInAsync(user, isPersistent: false);
+        return RedirectToAction("Index", "Home");
     }
 
     [Authorize]
@@ -76,10 +109,20 @@ public class AccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await _signIn.SignOutAsync();
         return RedirectToAction(nameof(Login));
     }
 
     [AllowAnonymous]
     public IActionResult AccessDenied() => View();
+
+    private static string TranslateIdentityError(IdentityError error) => error.Code switch
+    {
+        "DuplicateUserName" => "Bu kullanıcı adı zaten alınmış.",
+        "DuplicateEmail" => "Bu e-posta adresi zaten kayıtlı.",
+        "PasswordTooShort" => "Şifre en az 5 karakter olmalı.",
+        "PasswordRequiresNonAlphanumeric" => "Şifre özel karakter içermeli.",
+        "InvalidUserName" => "Kullanıcı adı geçersiz karakter içeriyor.",
+        _ => error.Description
+    };
 }

@@ -1,3 +1,4 @@
+using AutoMapper;
 using CarRentalPortal.Models;
 using CarRentalPortal.Repositories;
 using CarRentalPortal.ViewModels;
@@ -6,16 +7,18 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CarRentalPortal.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class CategoriesController : Controller
 {
-    private readonly ICategoryRepository _categories;
-    private readonly IVehicleRepository _vehicles;
+    private readonly CategoryRepository _categories;
+    private readonly VehicleRepository _vehicles;
+    private readonly IMapper _mapper;
 
-    public CategoriesController(ICategoryRepository categories, IVehicleRepository vehicles)
+    public CategoriesController(CategoryRepository categories, VehicleRepository vehicles, IMapper mapper)
     {
         _categories = categories;
         _vehicles = vehicles;
+        _mapper = mapper;
     }
 
     public async Task<IActionResult> Index() => View(await _categories.GetAllAsync());
@@ -28,8 +31,10 @@ public class CategoriesController : Controller
     public async Task<IActionResult> Create(CategoryFormViewModel vm)
     {
         if (!ModelState.IsValid) return View(vm);
-        await _categories.AddAsync(new Category { Name = vm.Name.Trim(), Description = vm.Description?.Trim() });
-        await _categories.SaveAsync();
+        vm.Name = vm.Name.Trim();
+        vm.Description = vm.Description?.Trim();
+        var category = _mapper.Map<Category>(vm);
+        await _categories.AddAsync(category);
         TempData["Success"] = "Kategori eklendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -39,7 +44,7 @@ public class CategoriesController : Controller
     {
         var c = await _categories.GetByIdAsync(id);
         if (c is null) return NotFound();
-        return View(new CategoryFormViewModel { Id = c.Id, Name = c.Name, Description = c.Description });
+        return View(_mapper.Map<CategoryFormViewModel>(c));
     }
 
     [HttpPost]
@@ -50,10 +55,10 @@ public class CategoriesController : Controller
         if (c is null) return NotFound();
         if (!ModelState.IsValid) return View(vm);
 
-        c.Name = vm.Name.Trim();
-        c.Description = vm.Description?.Trim();
-        _categories.Update(c);
-        await _categories.SaveAsync();
+        vm.Name = vm.Name.Trim();
+        vm.Description = vm.Description?.Trim();
+        _mapper.Map(vm, c);
+        await _categories.UpdateAsync(c);
         TempData["Success"] = "Kategori güncellendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -65,14 +70,13 @@ public class CategoriesController : Controller
         var c = await _categories.GetByIdAsync(id);
         if (c is null) return NotFound();
 
-        if ((await _vehicles.FindAsync(v => v.CategoryId == id)).Any())
+        if (_vehicles.Where(v => v.CategoryId == id).Any())
         {
             TempData["Error"] = "Bu kategoriye bağlı araçlar var.";
             return RedirectToAction(nameof(Index));
         }
 
-        _categories.Remove(c);
-        await _categories.SaveAsync();
+        await _categories.DeleteAsync(c.Id);
         TempData["Success"] = "Kategori silindi.";
         return RedirectToAction(nameof(Index));
     }

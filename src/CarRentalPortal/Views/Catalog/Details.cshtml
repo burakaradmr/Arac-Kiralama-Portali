@@ -1,0 +1,136 @@
+@model ReservationCreateViewModel
+@{
+    Layout = "_PublicLayout";
+    var v = Model.Vehicle;
+    var auth = User.Identity?.IsAuthenticated == true;
+    var hasImg = !string.IsNullOrWhiteSpace(v.ImageUrl);
+    var bgStyle = hasImg ? "background-image:url('" + v.ImageUrl + "')" : "";
+    var statusCls = v.Status == VehicleStatus.Maintenance ? "danger"
+                    : (v.Status == VehicleStatus.Rented ? "warning"
+                    : (Model.Available ? "success" : "secondary"));
+    var statusText = v.Status == VehicleStatus.Maintenance ? "Bakımda"
+                    : (v.Status == VehicleStatus.Rented ? "Kirada"
+                    : (Model.Available ? "Müsait" : "Seçilen tarihlerde dolu"));
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<section class="page-head page-head--sm">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb bg-transparent p-0 mb-0">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-white-50">Ana Sayfa</a></li>
+                <li class="breadcrumb-item"><a asp-controller="Catalog" asp-action="Index" class="text-white-50">Araçlar</a></li>
+                <li class="breadcrumb-item active text-white" aria-current="page">@v.Model</li>
+            </ol>
+        </nav>
+    </div>
+</section>
+
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-7 mb-4">
+            <div class="card border-0 shadow-sm overflow-hidden">
+                <div class="car-photo car-photo--lg @(hasImg ? "" : "car-photo--empty")" style="@bgStyle">
+                    @if (!hasImg)
+                    {
+                        <i class="fas fa-car fa-5x"></i>
+                    }
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="text-xs font-weight-bold text-primary text-uppercase">@v.Brand · @v.Category</div>
+                            <h1 class="h3 font-weight-bold mb-0">@v.Model</h1>
+                        </div>
+                        <span class="badge badge-pill badge-@statusCls px-3 py-2">@statusText</span>
+                    </div>
+                    <div class="row text-center mt-4">
+                        <div class="col-4 border-right">
+                            <div class="small text-muted text-uppercase">Model yılı</div>
+                            <div class="font-weight-bold">@v.Year</div>
+                        </div>
+                        <div class="col-4 border-right">
+                            <div class="small text-muted text-uppercase">Plaka</div>
+                            <div class="font-weight-bold">@v.Plate</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="small text-muted text-uppercase">Günlük</div>
+                            <div class="font-weight-bold text-primary">@v.DailyPrice.ToString("C0")</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 font-weight-bold mb-1">Kiralama talebi</h2>
+                    <p class="small text-muted mb-3">Tarihleri seçin; müsaitse talebinizi gönderin.</p>
+
+                    <form id="rentalForm" data-vehicle-id="@v.Id" method="post" asp-controller="Reservations" asp-action="Create">
+                        <input type="hidden" asp-for="Form.VehicleId" />
+                        <span asp-validation-for="Form.VehicleId" class="text-danger small d-block"></span>
+                        <div class="form-row">
+                            <div class="form-group col-6">
+                                <label asp-for="Form.StartDate" class="small font-weight-bold"></label>
+                                <input asp-for="Form.StartDate" class="form-control" type="date" id="StartDate"
+                                       min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="Form.StartDate" class="text-danger small"></span>
+                            </div>
+                            <div class="form-group col-6">
+                                <label asp-for="Form.EndDate" class="small font-weight-bold"></label>
+                                <input asp-for="Form.EndDate" class="form-control" type="date" id="EndDate"
+                                       min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="Form.EndDate" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div id="availabilityBox" class="alert alert-secondary py-2 small">Tarih seçin; müsaitlik kontrol edilsin.</div>
+
+                        <div class="form-group">
+                            <label class="small font-weight-bold mb-1">Hesaplanan tutar</label>
+                            <div id="totalPrice" class="h4 font-weight-bold text-gray-800 mb-0">
+                                @(Model.TotalPrice > 0 ? Model.TotalPrice.ToString("C2") : "—")
+                            </div>
+                        </div>
+
+                        @if (auth)
+                        {
+                            <div class="form-group">
+                                <label asp-for="Form.Phone" class="small font-weight-bold"></label>
+                                <input asp-for="Form.Phone" class="form-control" placeholder="0532 111 22 33" />
+                                <span asp-validation-for="Form.Phone" class="text-danger small"></span>
+                            </div>
+                            <div class="form-group">
+                                <label asp-for="Form.LicenseNo" class="small font-weight-bold"></label>
+                                <input asp-for="Form.LicenseNo" class="form-control" placeholder="B123456" />
+                            </div>
+                            <div class="form-group">
+                                <label asp-for="Form.Notes" class="small font-weight-bold"></label>
+                                <textarea asp-for="Form.Notes" class="form-control" rows="2" placeholder="Bebek koltuğu, teslim saati..."></textarea>
+                            </div>
+                            <div asp-validation-summary="All" class="text-danger small"></div>
+                            <button type="submit" class="btn btn-primary btn-lg btn-block">Talep gönder</button>
+                        }
+                        else
+                        {
+                            <div class="alert alert-light border small">
+                                Talep göndermek için giriş yapın. Hesabınız yoksa kısa sürede kayıt olabilirsiniz.
+                            </div>
+                            <a id="ctaBook" class="btn btn-primary btn-lg btn-block @(Model.Available ? "" : "d-none")"
+                               asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">Giriş yap ve devam et</a>
+                            <button id="ctaUnavailable" type="button"
+                                    class="btn btn-outline-secondary btn-lg btn-block @(Model.Available ? "d-none" : "")" disabled>Bu tarihlerde müsait değil</button>
+                            <a class="btn btn-outline-secondary btn-block mt-1" asp-controller="Account" asp-action="Register">Kayıt ol</a>
+                        }
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/public.js" asp-append-version="true"></script>
+}

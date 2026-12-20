@@ -6,14 +6,14 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CarRentalPortal.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class DashboardController : Controller
 {
-    private readonly IVehicleRepository _vehicles;
-    private readonly IRentalRepository _rentals;
-    private readonly ICustomerRepository _customers;
+    private readonly VehicleRepository _vehicles;
+    private readonly RentalRepository _rentals;
+    private readonly CustomerRepository _customers;
 
-    public DashboardController(IVehicleRepository vehicles, IRentalRepository rentals, ICustomerRepository customers)
+    public DashboardController(VehicleRepository vehicles, RentalRepository rentals, CustomerRepository customers)
     {
         _vehicles = vehicles;
         _rentals = rentals;

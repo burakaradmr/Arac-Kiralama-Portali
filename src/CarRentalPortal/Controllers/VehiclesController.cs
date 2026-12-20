@@ -1,26 +1,35 @@
+using AutoMapper;
 using CarRentalPortal.Models;
 using CarRentalPortal.Repositories;
+using CarRentalPortal.Services;
 using CarRentalPortal.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CarRentalPortal.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Admin")]
 public class VehiclesController : Controller
 {
-    private readonly IVehicleRepository _vehicles;
-    private readonly IBrandRepository _brands;
-    private readonly ICategoryRepository _categories;
-    private readonly IRentalRepository _rentals;
+    private readonly VehicleRepository _vehicles;
+    private readonly BrandRepository _brands;
+    private readonly CategoryRepository _categories;
+    private readonly RentalRepository _rentals;
+    private readonly BookingService _booking;
+    private readonly NotificationPublisher _notify;
+    private readonly IMapper _mapper;
 
-    public VehiclesController(IVehicleRepository vehicles, IBrandRepository brands,
-        ICategoryRepository categories, IRentalRepository rentals)
+    public VehiclesController(VehicleRepository vehicles, BrandRepository brands,
+        CategoryRepository categories, RentalRepository rentals, BookingService booking,
+        NotificationPublisher notify, IMapper mapper)
     {
         _vehicles = vehicles;
         _brands = brands;
         _categories = categories;
         _rentals = rentals;
+        _booking = booking;
+        _notify = notify;
+        _mapper = mapper;
     }
 
     public async Task<IActionResult> Index(string? search, int? brandId, VehicleStatus? status)
@@ -30,20 +39,7 @@ public class VehiclesController : Controller
 
         var vm = new VehicleListViewModel
         {
-            Items = items.Select(v => new VehicleRowViewModel
-            {
-                Id = v.Id,
-                Plate = v.Plate,
-                Model = v.Model,
-                Year = v.Year,
-                DailyPrice = v.DailyPrice,
-                Status = v.Status,
-                StatusText = v.StatusText,
-                Brand = v.Brand?.Name ?? "-",
-                Category = v.Category?.Name ?? "-",
-                ImageUrl = v.ImageUrl,
-                RentalCount = v.Rentals?.Count ?? 0
-            }).ToList(),
+            Items = _mapper.Map<List<VehicleRowViewModel>>(items),
             Brands = await _brands.GetAllAsync(),
             Categories = await _categories.GetAllAsync(),
             Search = search,
@@ -71,7 +67,7 @@ public class VehiclesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VehicleFormViewModel vm)
     {
-        if (await _vehicles.FindAsync(v => v.Plate == vm.Plate.Trim()).ContinueWith(t => t.Result.Any()))
+        if (_vehicles.Where(v => v.Plate == vm.Plate.Trim()).Any())
             ModelState.AddModelError(nameof(vm.Plate), "Bu plaka zaten kayıtlı.");
 
         if (!ModelState.IsValid)
@@ -81,20 +77,11 @@ public class VehiclesController : Controller
             return View(vm);
         }
 
-        var vehicle = new Vehicle
-        {
-            Plate = vm.Plate.Trim().ToUpperInvariant(),
-            Model = vm.Model.Trim(),
-            Year = vm.Year,
-            DailyPrice = vm.DailyPrice,
-            Status = vm.Status,
-            ImageUrl = vm.ImageUrl,
-            BrandId = vm.BrandId,
-            CategoryId = vm.CategoryId
-        };
+        vm.Plate = vm.Plate.Trim().ToUpperInvariant();
+        vm.Model = vm.Model.Trim();
+        var vehicle = _mapper.Map<Vehicle>(vm);
 
         await _vehicles.AddAsync(vehicle);
-        await _vehicles.SaveAsync();
         TempData["Success"] = "Araç eklendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -105,20 +92,10 @@ public class VehiclesController : Controller
         var v = await _vehicles.GetByIdAsync(id);
         if (v is null) return NotFound();
 
-        return View(new VehicleFormViewModel
-        {
-            Id = v.Id,
-            Plate = v.Plate,
-            Model = v.Model,
-            Year = v.Year,
-            DailyPrice = v.DailyPrice,
-            Status = v.Status,
-            ImageUrl = v.ImageUrl,
-            BrandId = v.BrandId,
-            CategoryId = v.CategoryId,
-            Brands = await _brands.GetAllAsync(),
-            Categories = await _categories.GetAllAsync()
-        });
+        var vm = _mapper.Map<VehicleFormViewModel>(v);
+        vm.Brands = await _brands.GetAllAsync();
+        vm.Categories = await _categories.GetAllAsync();
+        return View(vm);
     }
 
     [HttpPost]
@@ -135,17 +112,11 @@ public class VehiclesController : Controller
             return View(vm);
         }
 
-        v.Plate = vm.Plate.Trim().ToUpperInvariant();
-        v.Model = vm.Model.Trim();
-        v.Year = vm.Year;
-        v.DailyPrice = vm.DailyPrice;
-        v.Status = vm.Status;
-        v.ImageUrl = vm.ImageUrl;
-        v.BrandId = vm.BrandId;
-        v.CategoryId = vm.CategoryId;
+        vm.Plate = vm.Plate.Trim().ToUpperInvariant();
+        vm.Model = vm.Model.Trim();
+        _mapper.Map(vm, v);
 
-        _vehicles.Update(v);
-        await _vehicles.SaveAsync();
+        await _vehicles.UpdateAsync(v);
         TempData["Success"] = "Araç güncellendi.";
         return RedirectToAction(nameof(Index));
     }
@@ -157,15 +128,13 @@ public class VehiclesController : Controller
         var v = await _vehicles.GetByIdAsync(id);
         if (v is null) return NotFound();
 
-        var rentals = await _rentals.FindAsync(r => r.VehicleId == id);
-        if (rentals.Any())
+        if (_rentals.Where(r => r.VehicleId == id).Any())
         {
             TempData["Error"] = "Bu araca bağlı kiralama kayıtları var, önce onları silin.";
             return RedirectToAction(nameof(Index));
         }
 
-        _vehicles.Remove(v);
-        await _vehicles.SaveAsync();
+        await _vehicles.DeleteAsync(v.Id);
         TempData["Success"] = "Araç silindi.";
         return RedirectToAction(nameof(Index));
     }
@@ -188,8 +157,9 @@ public class VehiclesController : Controller
         if (v.Status == VehicleStatus.Rented)
             return Json(new { ok = false, message = "Kirada olan aracın durumu kiralama ekranından değişir." });
 
-        _vehicles.Update(v);
-        await _vehicles.SaveAsync();
+        await _vehicles.UpdateAsync(v);
+
+        await _notify.PublishAsync("Araç durumu değişti", $"{v.Plate} → {v.StatusText}", "/Vehicles", "vehicle");
 
         return Json(new
         {
@@ -204,22 +174,13 @@ public class VehiclesController : Controller
     [HttpGet]
     public async Task<IActionResult> CheckAvailability(int id, DateTime start, DateTime end)
     {
-        var v = await _vehicles.GetByIdAsync(id);
-        if (v is null) return Json(new AvailabilityResultViewModel { Message = "Araç bulunamadı." });
-
-        var days = Math.Max(1, (end.Date - start.Date).Days);
-        if (end.Date <= start.Date)
-            return Json(new AvailabilityResultViewModel { Available = false, Message = "Bitiş tarihi başlangıçtan sonra olmalı.", Days = 0 });
-
-        var free = v.Status != VehicleStatus.Maintenance
-                   && await _rentals.IsVehicleAvailableAsync(id, start, end);
-
+        var check = await _booking.CheckAsync(id, start, end);
         return Json(new AvailabilityResultViewModel
         {
-            Available = free,
-            Days = days,
-            TotalPrice = days * v.DailyPrice,
-            Message = free ? "Araç bu tarihlerde müsait." : "Araç bu tarihlerde dolu."
+            Available = check.Ok,
+            Days = check.Days,
+            TotalPrice = check.TotalPrice,
+            Message = check.Message
         });
     }
 }
