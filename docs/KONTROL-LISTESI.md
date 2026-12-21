@@ -34,7 +34,7 @@
 | 23 | Rol (yetki) yönetimi — Admin/User, `[Authorize(Roles)]`, rol atama ekranı | `UsersController` + `Views/Users/Index.cshtml` (`ToggleRole`, `ToggleActive`); tüm yönetim controller'ları `Admin` rolünde | ✅ |
 | 24 | Yönetici panelinde SignalR (canlı bildirim + sayaç) | `Hubs/NotificationHub.cs`, `Services/NotificationFeed.cs`, `Services/NotificationPublisher.cs`, `wwwroot/js/notifications.js`, `_Layout` çan menüsü | ✅ |
 | 25 | GitHub kodlarının güncellenmesi | `master` dalı `origin` ile eşitlendi; son commit'ler push edildi (tek repo) | ✅ |
-| 26 | 5 dakikayı geçmeyen YouTube tanıtım videosu | Çekim planı `docs/DEMO-5DK.md`; kayıt/YouTube yükleme Burak'ta | ⏳ |
+| 26 | 5 dakikayı geçmeyen YouTube tanıtım videosu | `~/arac-kiralama-tanitim-2dk.mp4` (1:48, 1080p, sesli+altyazılı) ve `~/arac-kiralama-sessiz.mp4` (ses kaydı için) hazır; sıra Burak'ın ses kaydı + YouTube yüklemesinde | ⏳ |
 
 ## Henüz doğrulanmayan / sınırlar
 
