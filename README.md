@@ -4,6 +4,30 @@
 
 ASP.NET Core MVC (.NET 8) + SQL Server + EF Core (Code First & Migration) + Repository Pattern + **ASP.NET Core Identity (rol yönetimi)** + Bootstrap yönetici paneli + **genel (müşteri) arayüz** + **SignalR canlı bildirimler**.
 
+**Canlı demo:** https://kirala.burakkarademir.dev
+
+---
+
+## Ekran Görüntüleri
+
+![Ana sayfa](docs/screenshot/01-ana-sayfa.jpg)
+
+| Araç vitrini | Filtreli vitrin (arama + tarih) |
+|---|---|
+| ![Araç vitrini](docs/screenshot/02-arac-vitrini.jpg) | ![Filtreli vitrin](docs/screenshot/03-vitrin-filtre.jpg) |
+
+| Araç detayı — AJAX müsaitlik + toplam tutar | Yönetim paneli — KPI + SignalR çanı |
+|---|---|
+| ![Araç detayı](docs/screenshot/04-arac-detayi.jpg) | ![Yönetim paneli](docs/screenshot/07-yonetim-paneli.jpg) |
+
+| Araç yönetimi (durum anahtarı) | Kullanıcılar ve roller |
+|---|---|
+| ![Araç yönetimi](docs/screenshot/08-arac-yonetimi.jpg) | ![Kullanıcılar ve roller](docs/screenshot/09-kullanicilar-roller.jpg) |
+
+| Giriş | Kayıt |
+|---|---|
+| ![Giriş](docs/screenshot/05-giris.jpg) | ![Kayıt](docs/screenshot/06-kayit.jpg) |
+
 ---
 
 ## 1. Gereksinimler
@@ -217,7 +241,7 @@ ise araç doludur.
 | Rol yönetimi (Admin/User, `[Authorize(Roles)]`, rol atama ekranı) | ✅ | `UsersController` + `Views/Users/Index.cshtml` |
 | Yönetici panelinde SignalR canlı bildirim/sayaç | ✅ | `Hubs/NotificationHub.cs`, `wwwroot/js/notifications.js` |
 | GitHub kodlarının güncellenmesi | ✅ | `master` dalı (tek repo, ayrı repository yok) |
-| 5 dakikayı geçmeyen tanıtım videosu | ⏳ | Sıra sende — çekim planı `docs/DEMO-5DK.md` |
+| 5 dakikayı geçmeyen tanıtım videosu | 🎬 Hazır (1:48, 1080p, sesli + altyazılı) | YouTube yüklemesi bekliyor — `arac-kiralama-tanitim-2dk.mp4` |
 
 ## 12. Sunum
 
